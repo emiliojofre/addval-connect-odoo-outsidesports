@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- noupdate: en producción los crons ya existen (cada 4 horas) y se conservan. -->
+    <data noupdate="1">
+        <record id="ir_cron_update_bank_statement" model="ir.cron">
+            <field name="name">Update Bank Statement</field>
+            <field name="model_id" ref="model_addval_bank_sync"/>
+            <field name="state">code</field>
+            <field name="code">model.update_bank_statements()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">4</field>
+            <field name="interval_type">hours</field>
+        </record>
+        <record id="ir_cron_process_bank_events" model="ir.cron">
+            <field name="name">Process Bank Webhook Events</field>
+            <field name="model_id" ref="model_fintoc_event"/>
+            <field name="state">code</field>
+            <field name="code">model.process_bank_events()</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">4</field>
+            <field name="interval_type">hours</field>
+        </record>
+    </data>
+    <record id="ir_process_bank_events" model="ir.actions.server">
+        <field name="name">Process Bank Webhook Events</field>
+        <field name="model_id" ref="model_fintoc_event"/>
+        <field name="binding_model_id" ref="model_fintoc_event"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.process_bank_events()</field>
+    </record>
+</odoo>

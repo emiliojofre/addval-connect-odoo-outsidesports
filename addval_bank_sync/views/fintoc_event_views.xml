@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fintoc_event_tree" model="ir.ui.view">
+        <field name="name">view_fintoc_event_tree</field>
+        <field name="model">fintoc.event</field>
+        <field name="arch" type="xml">
+            <list string="Fintoc Events">
+                <field name="ev_id" optional="show"/>
+                <field name="ev_type" optional="show"/>
+                <field name="ev_object" optional="show"/>
+                <field name="created_at" optional="show"/>
+                <field name="mode" optional="show"/>
+                <field name="data" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-muted="state in ('pending','rejected')"
+                       decoration-success="state == 'processed'"
+                       decoration-danger="state in ('not_found','unknown_error')"
+                       optional="show"/>
+                <field name="error_message" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_fintoc_event_search" model="ir.ui.view">
+        <field name="name">view_fintoc_event_search</field>
+        <field name="model">fintoc.event</field>
+        <field name="arch" type="xml">
+            <search string="Fintoc Events">
+                <field name="ev_id"/>
+                <field name="ev_type"/>
+                <field name="ev_object"/>
+                <field name="created_at"/>
+                <field name="mode"/>
+                <field name="data"/>
+                <field name="state"/>
+                <field name="error_message"/>
+                <filter string="Prueba" name="test" domain="[('mode', '=', 'test')]"/>
+                <filter string="Errores" name="errors"
+                        domain="[('mode', '=', 'live'), ('state', 'in', ('not_found', 'unknown_error'))]"/>
+                <filter string="Eliminados" name="deleted"
+                        domain="[('mode', '=', 'live'), ('state', '=', 'processed')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_fintoc_event_tree" model="ir.actions.act_window">
+        <field name="name">View Fintoc Events</field>
+        <field name="res_model">fintoc.event</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_fintoc_event_tree"/>
+        <field name="context">{"search_default_errors": 1}</field>
+        <field name="search_view_id" ref="view_fintoc_event_search"/>
+    </record>
+</odoo>

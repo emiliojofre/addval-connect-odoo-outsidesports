@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_journal_form" model="ir.ui.view">
+        <field name="name">account.journal.form.addval.bank.sync</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <group name="bank_account_number" position="after">
+                <group name="link_token_group" string="Sincronización automatizada Addval"
+                       invisible="bank_statements_source != 'fintoc_sync'">
+                    <button name="sync_bank_movements" string="Sincronizar" type="object"
+                            class="btn-primary" invisible="addval_conciliation != 'connected'"/>
+                    <div invisible="addval_conciliation != 'connected'"/>
+                    <field name="fintoc_connection_state" widget="badge" readonly="1"
+                           decoration-muted="fintoc_connection_state == 'offline'"
+                           decoration-success="fintoc_connection_state == 'connected'"
+                           decoration-danger="fintoc_connection_state in ('authentication_error','invalid_request_error','unknown_error')"/>
+                    <field name="addval_conciliation" readonly="1" widget="badge"
+                           decoration-muted="addval_conciliation == 'offline'"
+                           decoration-success="addval_conciliation == 'connected'"
+                           decoration-danger="addval_conciliation in ('link_token_missing','fintoc_account_missing','fintoc_connection_error')"/>
+                    <field name="link_token"/>
+                    <field name="fintoc_account" readonly="1" invisible="1"/>
+                    <field name="initial_balance" invisible="1"/>
+                    <field name="last_sync_date" widget="date"/>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

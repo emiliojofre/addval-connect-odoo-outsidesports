@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="addval_bank_sync" model="addval.bank.sync">
+        <field name="unique_id">1</field>
+    </record>
+</odoo>

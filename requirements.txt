@@ -3,3 +3,4 @@ prophet
 statsmodels
 plotly
 pdf417gen
+fintoc==2.4.0

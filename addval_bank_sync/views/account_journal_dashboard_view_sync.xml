@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="account_journal_dashboard_kanban_view_inherit" model="ir.ui.view">
+        <field name="name">account.journal.dashboard.kanban.inherit</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.account_journal_dashboard_kanban_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@id='dashboard_bank_cash_right']" position="inside">
+                <div class="col-12 mt-2" t-if="record.addval_conciliation.raw_value === 'connected'">
+                    <button type="object" name="sync_bank_movements" class="btn btn-secondary">
+                        Sincronizar
+                    </button>
+                </div>
+            </xpath>
+            <xpath expr="//kanban" position="inside">
+                <field name="addval_conciliation"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

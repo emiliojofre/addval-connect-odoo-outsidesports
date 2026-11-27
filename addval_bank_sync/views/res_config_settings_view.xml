@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.addval_bank_sync</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="15"/>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='invoicing_settings']" position="after">
+                <block title="Addval Bank Sync" name="addval_bank_sync">
+                    <setting id="addval_bank_sync" string="Fintoc">
+                        <div class="content-group">
+                            <div class="row mt16">
+                                <label string="Llave Fintoc" for="fintoc_key" class="col-lg-3 o_light_label"/>
+                                <field name="fintoc_key" password="True" placeholder="Fintoc Key"/>
+                                <field name="fintoc_connection_state" widget="badge" readonly="1"
+                                       decoration-muted="fintoc_connection_state == 'offline'"
+                                       decoration-success="fintoc_connection_state == 'connected'"
+                                       decoration-danger="fintoc_connection_state in ('authentication_error','invalid_request_error','unknown_error')"/>
+                            </div>
+                            <div class="row mt16">
+                                <label string="Secreto Webhook Movimientos Eliminados"
+                                       for="movements_removed_secret" class="col-lg-3 o_light_label"/>
+                                <field name="movements_removed_secret" password="True" placeholder="Secret"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

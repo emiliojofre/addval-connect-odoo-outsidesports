@@ -1,0 +1,5 @@
+id,name,model_id/id,group_id/id,perm_read,perm_write,perm_create,perm_unlink
+addval_banc_sync_admin,access_addval_bank_sync,model_addval_bank_sync,addval_bank_sync_access,1,1,1,0
+addval_fintoc_event_admin,access_fintoc_event,model_fintoc_event,addval_bank_sync_access,1,1,0,0
+addval_banc_sync_read,access_addval_bank_sync,model_addval_bank_sync,account.group_account_manager,1,1,0,0
+addval_banc_sync_general,access_addval_bank_sync,model_addval_bank_sync,base.group_user,0,0,0,0

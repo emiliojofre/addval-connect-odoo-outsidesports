@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="addval_bank_sync_access" model="res.groups">
+        <field name="name">Addval Bank Sync Access</field>
+    </record>
+</odoo>

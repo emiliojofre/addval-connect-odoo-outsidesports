@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_finance_entries_addval_bank_sync" parent="account.menu_finance_entries"
+              name="Addval Bank Sync" sequence="30" groups="addval_bank_sync.addval_bank_sync_access">
+        <menuitem id="menu_finance_entries_addval_bank_sync_events" name="Webhook Events"
+                  action="action_fintoc_event_tree" groups="addval_bank_sync.addval_bank_sync_access"/>
+    </menuitem>
+</odoo>
