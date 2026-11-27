@@ -56,7 +56,10 @@ def fintoc_status_from_key(fintoc_key):
         return "offline"
     try:
         fintoc_client = Fintoc(fintoc_key)
-        _ = fintoc_client.links.all(lazy=False)
+        # Port 19: solo la primera página (en 16 era lazy=False, que recorre
+        # todas las páginas; con httpx >= 0.28 la paginación de fintoc 2.4.0
+        # no termina y el tablero de Contabilidad se quedaba cargando).
+        next(iter(fintoc_client.links.all()), None)
     except AuthenticationError:
         _logger.error("Fintoc Authentication Error")
         return "authentication_error"
