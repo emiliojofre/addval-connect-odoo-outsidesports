@@ -6,4 +6,3 @@ pdf417gen
 fintoc==2.4.0
 # Mismas versiones que producción: con httpx >= 0.28 la paginación de fintoc 2.4.0 no termina.
 httpx==0.27.0
-httpcore==1.0.5
