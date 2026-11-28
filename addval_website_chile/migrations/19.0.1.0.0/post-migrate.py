@@ -106,6 +106,27 @@ def _hide_header_phone_and_cta(env):
                  MODULE, HEADER_WEBSITE_IDS)
 
 
+# Paleta del B2B en 16 (sin tema: paleta por defecto de Odoo 16), leída del
+# sitio en producción el 28-11-2026. En 19 la paleta por defecto cambió (morado).
+B2B_WEBSITE_ID = 2
+B2B_PALETTE_16 = {
+    'o-color-1': '#35979c',
+    'o-color-2': '#685563',
+    'o-color-3': '#F6F6F6',
+    'o-color-4': '#FFFFFF',
+    'o-color-5': '#383E45',
+}
+
+
+def _set_b2b_palette(env):
+    """Colores del tema del B2B como en 16, igual que los guarda el editor
+    (personalización de user_color_palette.scss del sitio)."""
+    env['website.assets'].with_context(website_id=B2B_WEBSITE_ID).make_scss_customization(
+        '/website/static/src/scss/options/colors/user_color_palette.scss', dict(B2B_PALETTE_16),
+    )
+    _logger.info("upgrade19 %s: paleta de 16 en el sitio %s", MODULE, B2B_WEBSITE_ID)
+
+
 def migrate(cr, version):
     env = api.Environment(cr, SUPERUSER_ID, {'active_test': False})
     _drop_obsolete_views(env)
@@ -114,3 +135,4 @@ def migrate(cr, version):
     _set_b2b_tax_indication(env)
     _disable_base_unit_price(env)
     _hide_header_phone_and_cta(env)
+    _set_b2b_palette(env)
