@@ -115,6 +115,10 @@ B2B_PALETTE_16 = {
     'o-color-3': '#F6F6F6',
     'o-color-4': '#FFFFFF',
     'o-color-5': '#383E45',
+    # Pie con la combinación 5 (gris oscuro) como en 16; en 19 por defecto es
+    # la 2 (gris claro). Copyright con el velo oscuro de 16 (en 19 es transparente).
+    'footer': '5',
+    'copyright-custom': 'rgba(0, 0, 0, 0.15)',
 }
 
 
@@ -123,11 +127,6 @@ def _set_b2b_palette(env):
     (personalización de user_color_palette.scss del sitio)."""
     env['website.assets'].with_context(website_id=B2B_WEBSITE_ID).make_scss_customization(
         '/website/static/src/scss/options/colors/user_color_palette.scss', dict(B2B_PALETTE_16),
-    )
-    # Pie de página con la combinación de colores 5 (gris oscuro #383E45) como
-    # en 16; en 19 el valor por defecto es la 2 (gris claro).
-    env['website.assets'].with_context(website_id=B2B_WEBSITE_ID).make_scss_customization(
-        '/website/static/src/scss/options/user_values.scss', {'footer': '5'},
     )
     _logger.info("upgrade19 %s: paleta y pie de 16 en el sitio %s", MODULE, B2B_WEBSITE_ID)
 
