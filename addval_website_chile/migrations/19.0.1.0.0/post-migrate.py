@@ -124,7 +124,12 @@ def _set_b2b_palette(env):
     env['website.assets'].with_context(website_id=B2B_WEBSITE_ID).make_scss_customization(
         '/website/static/src/scss/options/colors/user_color_palette.scss', dict(B2B_PALETTE_16),
     )
-    _logger.info("upgrade19 %s: paleta de 16 en el sitio %s", MODULE, B2B_WEBSITE_ID)
+    # Pie de página con la combinación de colores 5 (gris oscuro #383E45) como
+    # en 16; en 19 el valor por defecto es la 2 (gris claro).
+    env['website.assets'].with_context(website_id=B2B_WEBSITE_ID).make_scss_customization(
+        '/website/static/src/scss/options/user_values.scss', {'footer': '5'},
+    )
+    _logger.info("upgrade19 %s: paleta y pie de 16 en el sitio %s", MODULE, B2B_WEBSITE_ID)
 
 
 def migrate(cr, version):
