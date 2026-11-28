@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Port 19: en 16 el listado de productos del B2B mostraba "+ IVA" junto al
+        precio (texto puesto a mano en website_sale.products_item, que el
+        upgrade restablece). Se añade en una vista propia, solo cuando el sitio
+        muestra precios sin IVA (el B2B; el B2C los muestra con IVA).
+    -->
+    <template id="products_item_tax_excluded_label"
+              inherit_id="website_sale.products_item"
+              name="Chile: '+ IVA' junto al precio en el listado (precios sin IVA)">
+        <xpath expr="//span[@aria-label='Sale price']" position="after">
+            <small t-if="website.show_line_subtotals_tax_selection == 'tax_excluded'"
+                   class="text-muted fw-normal ms-1 text-nowrap">+ IVA</small>
+        </xpath>
+    </template>
+</odoo>

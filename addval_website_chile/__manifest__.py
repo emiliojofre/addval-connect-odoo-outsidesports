@@ -30,6 +30,7 @@ Port a Odoo 19 (Outside Sports):
     'data': [
         'views/website_sale_address.xml',
         'views/website_sale_product.xml',
+        'views/website_sale_products_item.xml',
         'views/website_auth_signup.xml',
     ],
     'installable': True,

@@ -122,13 +122,34 @@ B2B_PALETTE_16 = {
 }
 
 
+B2B_WEBSITE_VALUES_16 = {
+    'font': "'SYSTEM_FONTS'",
+    'headings-font': "'SYSTEM_FONTS'",
+    'h1-font-size': '2.5rem',
+    'h2-font-size': '2rem',
+    'h3-font-size': '1.75rem',
+}
+
+
 def _set_b2b_palette(env):
     """Colores del tema del B2B como en 16, igual que los guarda el editor
     (personalización de user_color_palette.scss del sitio)."""
     env['website.assets'].with_context(website_id=B2B_WEBSITE_ID).make_scss_customization(
         '/website/static/src/scss/options/colors/user_color_palette.scss', dict(B2B_PALETTE_16),
     )
-    _logger.info("upgrade19 %s: paleta y pie de 16 en el sitio %s", MODULE, B2B_WEBSITE_ID)
+    # Fuentes y títulos como en 16: fuente del sistema (en 19 por defecto Inter /
+    # Inter Tight) y h1-h3 con los tamaños de Bootstrap 5 (en 19 son mayores).
+    env['website.assets'].with_context(website_id=B2B_WEBSITE_ID).make_scss_customization(
+        '/website/static/src/scss/options/user_values.scss', dict(B2B_WEBSITE_VALUES_16),
+    )
+    # Fotos del listado completas (sin recortar), como en 16 donde la opción
+    # "Rellenar" (products_thumb_cover) estaba desactivada en el B2B.
+    website = env['website'].browse(B2B_WEBSITE_ID)
+    classes = (website.shop_opt_products_design_classes or '').split()
+    if 'o_wsale_products_opt_thumb_cover' in classes:
+        classes.remove('o_wsale_products_opt_thumb_cover')
+        website.shop_opt_products_design_classes = ' '.join(classes)
+    _logger.info("upgrade19 %s: paleta, pie, fuentes y fotos de 16 en el sitio %s", MODULE, B2B_WEBSITE_ID)
 
 
 def migrate(cr, version):
