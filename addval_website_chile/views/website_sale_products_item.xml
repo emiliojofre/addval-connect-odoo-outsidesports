@@ -9,7 +9,7 @@
     <template id="products_item_tax_excluded_label"
               inherit_id="website_sale.products_item"
               name="Chile: '+ IVA' junto al precio en el listado (precios sin IVA)">
-        <xpath expr="//span[@aria-label='Sale price']" position="after">
+        <xpath expr="//div[hasclass('product_price')]/span[1]" position="after">
             <small t-if="website.show_line_subtotals_tax_selection == 'tax_excluded'"
                    class="text-muted fw-normal ms-1 text-nowrap">+ IVA</small>
         </xpath>
