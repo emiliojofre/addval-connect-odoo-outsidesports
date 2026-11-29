@@ -38,5 +38,19 @@
         </xpath>
     </template>
 
+    <!-- Port 19 (Outside Sports): en el carrito del B2B (precios sin IVA) no se
+         muestra la descripción de venta del producto, sino el SKU de la
+         variante. En el B2C se mantiene la descripción. -->
+    <template id="cart_lines_default_code" inherit_id="website_sale.cart_lines" name="Cart: SKU instead of description (B2B)">
+        <xpath expr="//t[@t-call='website_sale.cart_line_description_following_lines']" position="replace">
+            <t t-if="website.show_line_subtotals_tax_selection == 'tax_excluded'">
+                <div t-if="line.product_id.default_code" class="text-muted small">
+                    SKU: <span t-out="line.product_id.default_code"/>
+                </div>
+            </t>
+            <t t-else="" t-call="website_sale.cart_line_description_following_lines"/>
+        </xpath>
+    </template>
+
     </data>
 </odoo>
