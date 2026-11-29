@@ -9,9 +9,9 @@
     <template id="products_item_tax_excluded_label"
               inherit_id="website_sale.products_item"
               name="Chile: '+ IVA' junto al precio en el listado (precios sin IVA)">
-        <!-- Precio de tarifa más grande en el sitio con precios sin IVA (B2B). -->
+        <!-- Precio más grande en el listado (B2B y B2C). -->
         <xpath expr="//div[hasclass('product_price')]/span[1]" position="attributes">
-            <attribute name="t-attf-class">{{'fs-5' if website.show_line_subtotals_tax_selection == 'tax_excluded' else ''}}</attribute>
+            <attribute name="class" add="fs-5" separator=" "/>
         </xpath>
         <xpath expr="//div[hasclass('product_price')]/span[1]" position="after">
             <small t-if="website.show_line_subtotals_tax_selection == 'tax_excluded'"

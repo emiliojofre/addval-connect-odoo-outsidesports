@@ -157,6 +157,16 @@ def _set_b2b_palette(env):
     _logger.info("upgrade19 %s: paleta, pie, fuentes y fotos de 16 en el sitio %s", MODULE, B2B_WEBSITE_ID)
 
 
+def _set_b2c_listing(env):
+    """Listado del B2C sin descripción del producto (pedido 29-11-2026)."""
+    website = env['website'].browse(B2C_WEBSITE_ID)
+    classes = (website.shop_opt_products_design_classes or '').split()
+    kept = [c for c in classes if c != 'o_wsale_products_opt_has_description']
+    if kept != classes:
+        website.shop_opt_products_design_classes = ' '.join(kept)
+    _logger.info("upgrade19 %s: listado B2C sin descripción", MODULE)
+
+
 def migrate(cr, version):
     env = api.Environment(cr, SUPERUSER_ID, {'active_test': False})
     _drop_obsolete_views(env)
@@ -166,3 +176,4 @@ def migrate(cr, version):
     _disable_base_unit_price(env)
     _hide_header_phone_and_cta(env)
     _set_b2b_palette(env)
+    _set_b2c_listing(env)
