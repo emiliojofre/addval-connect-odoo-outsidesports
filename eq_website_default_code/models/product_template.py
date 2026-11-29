@@ -20,6 +20,16 @@ class ProductTemplate(models.Model):
         for record in self:
             record.product_tmpl_pvp =  record.list_price*1.19
 
+    def _eq_listing_variant(self):
+        """Variante que se muestra en el listado de la tienda (SKU y PVP): la
+        primera combinación posible, la misma que la ficha muestra por defecto
+        (Outside Sports, port 19)."""
+        self.ensure_one()
+        variant_id = self.sudo()._get_first_possible_variant_id()
+        if variant_id:
+            return self.env['product.product'].browse(variant_id)
+        return self.product_variant_id
+
     def _get_combination_info(self, combination=False, product_id=False, add_qty=1.0, uom_id=False, only_template=False):
         combination_info = super()._get_combination_info(
             combination=combination, product_id=product_id, add_qty=add_qty, uom_id=uom_id,
