@@ -28,6 +28,8 @@
     'assets': {
         'web.assets_frontend': [
             'eq_website_default_code/static/src/js/main.js',
+            'eq_website_default_code/static/src/js/product_configurator_sku.js',
+            'eq_website_default_code/static/src/xml/product_configurator_sku.xml',
         ],
     },
     'demo': [],

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Port 19 (Outside Sports): SKU de la variante bajo el nombre en el
+         diálogo "Configurar" de la tienda. -->
+    <t t-inherit="sale.Product" t-inherit-mode="extension">
+        <xpath expr="//span[@t-out='this.props.display_name']" position="after">
+            <div t-if="this.props.default_code" class="small fw-semibold o_eq_configurator_sku">
+                SKU: <t t-out="this.props.default_code"/>
+            </div>
+        </xpath>
+    </t>
+</templates>
