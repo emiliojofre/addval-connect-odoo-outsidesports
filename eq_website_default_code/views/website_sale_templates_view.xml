@@ -25,14 +25,15 @@
     </template>
 
     <template id="products_item_default_codes" inherit_id="website_sale.products_item" active="True" name="Product Internal Reference">
-        <!-- Port 19 (Outside Sports): SKU y PVP siempre, de la primera variante
+        <!-- Port 19 (Outside Sports): SKU siempre, de la primera variante
              disponible (antes solo si el producto tenía código propio), en
-             letra más pequeña. -->
+             letra más pequeña. El PVP no se muestra en el listado del B2B
+             (precios sin IVA); en el B2C se mantiene. -->
         <xpath expr="//*[hasclass('o_wsale_products_item_title')]" position="after">
             <t t-set="eq_variant" t-value="product._eq_listing_variant()"/>
             <div t-if="eq_variant and eq_variant.default_code" class="o_eq_listing_codes small fw-semibold lh-sm">
                 <div>SKU: <span t-out="eq_variant.default_code"/></div>
-                <div>PVP: <span class="pvp" t-out="eq_variant.product_product_pvp" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></div>
+                <div t-if="website.show_line_subtotals_tax_selection != 'tax_excluded'">PVP: <span class="pvp" t-out="eq_variant.product_product_pvp" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></div>
             </div>
         </xpath>
     </template>

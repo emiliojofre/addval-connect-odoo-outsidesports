@@ -148,8 +148,9 @@ def _set_b2b_palette(env):
     # Tampoco descripción en el listado (en 16 products_description estaba
     # desactivada en el B2B) ni segunda foto al pasar el ratón (no existía en 16).
     classes = (website.shop_opt_products_design_classes or '').split()
+    # Sin ícono de lista de deseos en el listado del B2B (pedido 29-11-2026).
     drop = {'o_wsale_products_opt_thumb_cover', 'o_wsale_products_opt_has_description',
-            'o_wsale_products_opt_img_secondary_show'}
+            'o_wsale_products_opt_img_secondary_show', 'o_wsale_products_opt_has_wishlist'}
     kept = [c for c in classes if c not in drop]
     if kept != classes:
         website.shop_opt_products_design_classes = ' '.join(kept)
