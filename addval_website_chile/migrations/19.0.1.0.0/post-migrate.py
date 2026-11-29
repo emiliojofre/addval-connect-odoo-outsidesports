@@ -145,10 +145,14 @@ def _set_b2b_palette(env):
     # Fotos del listado completas (sin recortar), como en 16 donde la opción
     # "Rellenar" (products_thumb_cover) estaba desactivada en el B2B.
     website = env['website'].browse(B2B_WEBSITE_ID)
+    # Tampoco descripción en el listado (en 16 products_description estaba
+    # desactivada en el B2B) ni segunda foto al pasar el ratón (no existía en 16).
     classes = (website.shop_opt_products_design_classes or '').split()
-    if 'o_wsale_products_opt_thumb_cover' in classes:
-        classes.remove('o_wsale_products_opt_thumb_cover')
-        website.shop_opt_products_design_classes = ' '.join(classes)
+    drop = {'o_wsale_products_opt_thumb_cover', 'o_wsale_products_opt_has_description',
+            'o_wsale_products_opt_img_secondary_show'}
+    kept = [c for c in classes if c not in drop]
+    if kept != classes:
+        website.shop_opt_products_design_classes = ' '.join(kept)
     _logger.info("upgrade19 %s: paleta, pie, fuentes y fotos de 16 en el sitio %s", MODULE, B2B_WEBSITE_ID)
 
 
