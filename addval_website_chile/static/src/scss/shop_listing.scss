@@ -1,0 +1,6 @@
+// Port 19 (Outside Sports): en el listado de la tienda el nombre del producto
+// se mostraba a 16 px en Odoo 16 (B2B y B2C); en 19 es un h2 algo mayor.
+#wrapwrap .o_wsale_products_item_title {
+    font-size: 1rem;
+    font-weight: 500;
+}

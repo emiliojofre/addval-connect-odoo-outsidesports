@@ -158,13 +158,17 @@ def _set_b2b_palette(env):
 
 
 def _set_b2c_listing(env):
-    """Listado del B2C sin descripción del producto (pedido 29-11-2026)."""
+    """Listado del B2C sin descripción del producto (pedido 29-11-2026) y
+    fuentes/títulos como en 16 (las fotos ya rellenan 1:1 como en 16)."""
+    env['website.assets'].with_context(website_id=B2C_WEBSITE_ID).make_scss_customization(
+        '/website/static/src/scss/options/user_values.scss', dict(B2B_WEBSITE_VALUES_16),
+    )
     website = env['website'].browse(B2C_WEBSITE_ID)
     classes = (website.shop_opt_products_design_classes or '').split()
     kept = [c for c in classes if c != 'o_wsale_products_opt_has_description']
     if kept != classes:
         website.shop_opt_products_design_classes = ' '.join(kept)
-    _logger.info("upgrade19 %s: listado B2C sin descripción", MODULE)
+    _logger.info("upgrade19 %s: listado B2C sin descripción y fuentes de 16", MODULE)
 
 
 def migrate(cr, version):

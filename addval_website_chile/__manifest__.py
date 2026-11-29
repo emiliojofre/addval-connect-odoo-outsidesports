@@ -33,6 +33,11 @@ Port a Odoo 19 (Outside Sports):
         'views/website_sale_products_item.xml',
         'views/website_auth_signup.xml',
     ],
+    'assets': {
+        'web.assets_frontend': [
+            'addval_website_chile/static/src/scss/shop_listing.scss',
+        ],
+    },
     'installable': True,
     'auto_install': False,
 }
