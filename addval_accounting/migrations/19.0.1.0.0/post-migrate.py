@@ -27,6 +27,7 @@ def migrate(cr, version):
     obsolete.exists().unlink()
 
     _deactivate_views_of_missing_modules(env)
+    _flag_landed_cost_lines(env)
 
 
 def _deactivate_views_of_missing_modules(env):
@@ -68,3 +69,23 @@ def _deactivate_views_of_missing_modules(env):
     env['ir.ui.menu'].invalidate_model(['active'])
     _logger.info("upgrade19: módulos sin código %s, vistas desactivadas %s, menús %s",
                  missing, ids, menu_ids)
+
+
+def _flag_landed_cost_lines(env):
+    """Líneas de facturas de proveedor con producto de costo en destino que
+    llegaron importadas del SII sin la casilla "Costos en destino" (y sin costo
+    en destino creado): se marcan para que aparezca el botón de crearlo."""
+    env.cr.execute("""
+        UPDATE account_move_line aml SET is_landed_costs_line = TRUE
+          FROM account_move am, product_product pp, product_template pt
+         WHERE am.id = aml.move_id AND pp.id = aml.product_id AND pt.id = pp.product_tmpl_id
+           AND am.move_type IN ('in_invoice', 'in_refund', 'in_receipt')
+           AND aml.display_type = 'product'
+           AND pt.landed_cost_ok AND pt.type = 'service'
+           AND aml.is_landed_costs_line IS NOT TRUE
+           AND NOT EXISTS (SELECT 1 FROM stock_landed_cost slc WHERE slc.vendor_bill_id = am.id)
+     RETURNING aml.id
+    """)
+    ids = [r[0] for r in env.cr.fetchall()]
+    env['account.move.line'].invalidate_model(['is_landed_costs_line'])
+    _logger.info("upgrade19: líneas de costo en destino marcadas %s", ids)
