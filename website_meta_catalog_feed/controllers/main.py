@@ -53,7 +53,9 @@ class MetaCatalogFeed(http.Controller):
         ))
         website = website.with_env(env)
         base_url = website.get_base_url()
-        pricelist = website.pricelist_id
+        # En 19 el sitio ya no tiene pricelist_id: la tarifa vigente la
+        # calcula website_sale en request.pricelist.
+        pricelist = request.pricelist
         currency = pricelist.currency_id or website.currency_id
 
         templates = env['product.template'].search(Domain.AND([
