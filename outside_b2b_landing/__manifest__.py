@@ -16,7 +16,7 @@ Portada pública para los sitios con "B2B: require login" (addval_website_b2b_lo
 * Quedan públicas, además, las páginas de condiciones y políticas que se
   enlazan desde el pie de página.
 """,
-    'version': '19.0.1.0.4',
+    'version': '19.0.1.0.5',
     'category': 'Website/Website',
     'author': 'Outside Sports',
     'license': 'LGPL-3',
