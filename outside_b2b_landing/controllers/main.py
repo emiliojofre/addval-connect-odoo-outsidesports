@@ -3,12 +3,14 @@ import io
 import logging
 import random
 import re
+import unicodedata
 
 from markupsafe import Markup, escape
 from PIL import Image, ImageChops
 
 from odoo import http
 from odoo.http import request
+from odoo.tools.pdf import PdfReader
 from odoo.addons.website.controllers.main import Website
 
 _logger = logging.getLogger(__name__)
@@ -94,6 +96,50 @@ def _trim_logo(raw):
     out = io.BytesIO()
     img.save(out, format='PNG', optimize=True)
     return out.getvalue()
+
+
+# Contacto que se crea con cada solicitud
+PAYMENT_TERM_NAME = 'Crédito'
+PRICELIST_NAME = 'Distribuidores (con oferta)'
+CARRIER_TYPE = 'alas_express'  # método de envío Alas Express de la región
+
+
+def _norm(text):
+    """Mayúsculas, sin tildes ni espacios repetidos (para comparar comunas)."""
+    text = unicodedata.normalize('NFKD', text or '')
+    text = ''.join(c for c in text if not unicodedata.combining(c))
+    return re.sub(r'\s+', ' ', text).strip().upper()
+
+
+def _erut_data(content):
+    """Lee la cédula e-RUT (PDF del SII): RUT y dirección de la casa matriz.
+
+    El texto trae "DIRECCIÓN PRINCIPAL (CASA MATRIZ) <dirección> <COMUNA> RUT
+    <rut>". Devuelve {'rut': ..., 'direccion': ...} con lo que encuentre.
+    """
+    reader = PdfReader(io.BytesIO(content))
+    page = reader.pages[0]
+    text = page.extract_text() if hasattr(page, 'extract_text') else page.extractText()
+    text = re.sub(r'\s+', ' ', text or '')
+    data = {}
+    match = re.search(r'DIRECCI.N PRINCIPAL \(CASA MATRIZ\)\s*(.+?)\s*RUT\s*\d', text, re.I)
+    if match:
+        data['direccion'] = re.sub(r'\s+', ' ', re.sub(r'\bNULL\b', ' ', match.group(1))).strip()
+    match = re.search(r'\bRUT\s*(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])', text)
+    if match:
+        data['rut'] = match.group(1)
+    return data
+
+
+def _strip_comuna(street, comunas):
+    """Quita la comuna del final de la dirección, si está (la primera que calce)."""
+    words = street.split()
+    norm_words = [_norm(w) for w in words]
+    for comuna in sorted({_norm(c) for c in comunas if c}, key=len, reverse=True):
+        parts = comuna.split()
+        if len(parts) < len(words) and norm_words[-len(parts):] == parts:
+            return ' '.join(words[:-len(parts)]).strip(' ,')
+    return street
 
 
 def _clean_rut(value):
@@ -292,6 +338,7 @@ class OutsideB2BLanding(Website):
 
         lead = self._b2b_create_lead(values, files)
         _logger.info('Solicitud de registro B2B recibida: crm.lead %s', lead.id)
+        self._b2b_create_partner(lead, values, files)
         return request.redirect('/registro-b2b/gracias')
 
     def _b2b_registration_error(self, values, message):
@@ -364,3 +411,160 @@ class OutsideB2BLanding(Website):
             subtype_xmlid='mail.mt_note',
         )
         return lead
+
+    # ------------------------------------------------------------------
+    # Contacto del cliente
+    # ------------------------------------------------------------------
+    def _b2b_create_partner(self, lead, values, files):
+        """Crea el contacto de la empresa y lo asigna a la oportunidad.
+
+        Si algo falla, la solicitud igual queda registrada: el detalle va como
+        nota en la oportunidad.
+        """
+        try:
+            with request.env.cr.savepoint():
+                partner, notes = self._b2b_partner_from_request(values, files)
+                lead.partner_id = partner
+        except Exception as e:
+            _logger.exception('Registro B2B: no se pudo crear el contacto (crm.lead %s)', lead.id)
+            notes = ['No se pudo crear el contacto automáticamente: %s' % e]
+        lead.message_post(
+            body=Markup('<b>Contacto del cliente</b><ul>%s</ul>') % Markup('').join(
+                Markup('<li>%s</li>') % n for n in notes),
+            message_type='comment',
+            subtype_xmlid='mail.mt_note',
+        )
+
+    def _b2b_partner_from_request(self, values, files):
+        env = request.env(su=True)
+        website = request.website
+        company = website.company_id
+        env = env(context=dict(env.context, allowed_company_ids=company.ids,
+                               lang='es_CL', mail_create_nosubscribe=True))
+        Partner = env['res.partner'].with_company(company)
+        chile = env.ref('base.cl')
+        rut = _format_rut(values['rut']).replace('.', '')
+        notes = []
+
+        # ¿Ya existe? Se asigna el contacto existente, sin modificarlo.
+        clean = _clean_rut(rut)
+        existing = Partner.search([
+            ('parent_id', '=', False),
+            ('vat', 'in', [rut, clean, 'CL' + clean, _format_rut(values['rut'])]),
+        ], limit=1)
+        if existing:
+            return existing, ['Ya existía un contacto con el RUT %s: %s (no se modificó).' % (rut, existing.display_name)]
+
+        regions = {str(s.id): s for s, _name in self._b2b_regions()}
+        state = regions.get(values['state_id'], env['res.country.state'])
+        city = self._b2b_find_city(env, values['comuna'], state)
+
+        payment_term = env['account.payment.term'].search([('name', '=', PAYMENT_TERM_NAME)], limit=1)
+        pricelist = env['product.pricelist'].search([('name', '=', PRICELIST_NAME)], limit=1)
+        carrier = env['delivery.carrier'].search([
+            ('delivery_type', '=', CARRIER_TYPE), ('state_ids', 'in', state.ids)], limit=1) if state else False
+        rut_type = env.ref('l10n_cl.it_RUT', raise_if_not_found=False)
+
+        vals = {
+            'name': values['razon_social'],
+            'is_company': True,
+            'company_type': 'company',
+            'vat': rut,
+            'country_id': chile.id,
+            'state_id': state.id or False,
+            'city': city.name if city else values['comuna'],
+            'city_id': city.id if city else False,
+            'zip': city.zipcode if city and city.zipcode else False,
+            'street': values['direccion'],
+            'email': values['email'],
+            'phone': values['telefono'],
+            'website': values['sitio_web'] or False,
+            'l10n_cl_activity_description': values['giro'][:80],
+            'l10n_cl_sii_taxpayer_type': '1',
+            'website_id': website.id,
+            'lang': 'es_CL',
+        }
+        if rut_type:
+            vals['l10n_latam_identification_type_id'] = rut_type.id
+        if payment_term:
+            vals['property_payment_term_id'] = payment_term.id
+        else:
+            notes.append('No se encontró el plazo de pago "%s".' % PAYMENT_TERM_NAME)
+        if pricelist:
+            vals['property_product_pricelist'] = pricelist.id
+        else:
+            notes.append('No se encontró la tarifa "%s".' % PRICELIST_NAME)
+        if carrier:
+            vals['property_delivery_carrier_id'] = carrier.id
+        else:
+            notes.append('No se encontró un método de envío Alas Express para la región.')
+        partner = Partner.create(vals)
+        notes.insert(0, Markup('Contacto creado: <a href="/odoo/contacts/%s">%s</a>') % (partner.id, partner.name))
+
+        # Datos del SII (botón "Actualizar Datos SII", vía LibreDTE)
+        if hasattr(partner, 'action_update_from_sii'):
+            try:
+                with env.cr.savepoint():
+                    partner.action_update_from_sii()
+                notes.append('Datos del SII actualizados.')
+            except Exception as e:
+                notes.append('No se pudieron actualizar los datos del SII: %s' % e)
+
+        # Dirección del e-RUT (sin la comuna) y comuna/región del formulario
+        address_vals = {
+            'country_id': chile.id,
+            'state_id': state.id or False,
+            'city_id': city.id if city else False,
+            'city': city.name if city else values['comuna'],
+            'zip': city.zipcode if city and city.zipcode else False,
+        }
+        erut = {}
+        if files:
+            try:
+                erut = _erut_data(files[0][2])
+            except Exception as e:
+                _logger.warning('Registro B2B: no se pudo leer el e-RUT', exc_info=True)
+                notes.append('No se pudo leer el e-RUT: %s' % e)
+        if erut.get('direccion'):
+            comunas = [values['comuna'], city.name if city else '']
+            comunas += env['res.city'].search([('country_id', '=', chile.id)]).mapped('name')
+            address_vals['street'] = _strip_comuna(erut['direccion'], comunas)
+            notes.append('Dirección tomada del e-RUT: %s' % address_vals['street'])
+        else:
+            address_vals['street'] = values['direccion']
+            notes.append('No se encontró la dirección en el e-RUT; se usó la del formulario.')
+        if erut.get('rut') and _clean_rut(erut['rut']) != clean:
+            notes.append('Ojo: el e-RUT adjunto es del RUT %s, distinto del ingresado (%s).' % (erut['rut'], rut))
+        if not city:
+            notes.append('La comuna "%s" no calza con ninguna de la región; quedó como texto.' % values['comuna'])
+        partner.write(address_vals)
+
+        # Persona de contacto
+        Partner.create({
+            'parent_id': partner.id,
+            'type': 'contact',
+            'name': values['contacto'],
+            'phone': values['telefono'],
+            'lang': 'es_CL',
+        })
+
+        # e-RUT adjunto al contacto
+        if files:
+            label, filename, content = files[0]
+            partner.message_post(
+                body='Documento adjunto a la solicitud de registro B2B.',
+                attachments=[('%s - %s' % (label, filename), content)],
+                message_type='comment',
+                subtype_xmlid='mail.mt_note',
+            )
+        return partner, notes
+
+    def _b2b_find_city(self, env, comuna, state):
+        """Comuna (res.city) por nombre, sin tildes; primero dentro de la región."""
+        target = _norm(comuna)
+        if not target:
+            return env['res.city']
+        cities = env['res.city'].search([('country_id', '=', env.ref('base.cl').id)])
+        matches = cities.filtered(lambda c: _norm(c.name) == target)
+        in_region = matches.filtered(lambda c: c.state_id == state)
+        return (in_region or matches)[:1]
