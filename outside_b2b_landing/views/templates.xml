@@ -111,12 +111,9 @@
                             <div class="col-lg-4">
                                 <h1 class="o_b2b_title h2">Solicita tu registro como cliente mayorista</h1>
                                 <p>Vendemos a tiendas de bicicletas, talleres mecánicos y negocios deportivos establecidos.</p>
-                                <h2 class="h6 mt-4">Documentos que necesitarás</h2>
+                                <h2 class="h6 mt-4">Documento que necesitarás</h2>
                                 <ul class="small">
-                                    <li>Patente comercial vigente</li>
-                                    <li>Iniciación de actividades (SII)</li>
-                                    <li>Una boleta o factura de venta</li>
-                                    <li>Carpeta tributaria (opcional)</li>
+                                    <li>Copia del e-RUT de la empresa, en PDF (se descarga desde sii.cl)</li>
                                 </ul>
                                 <p class="small text-muted">Revisamos cada solicitud y, si es aprobada, te enviamos por correo la invitación para crear tu acceso. Tus datos solo se usan para evaluar la apertura de tu cuenta.</p>
                             </div>
@@ -212,8 +209,8 @@
                                         </div>
                                     </div>
 
-                                    <h2 class="o_b2b_legend">Documentos</h2>
-                                    <p t-if="error" class="small text-danger">Por seguridad, vuelve a adjuntar los archivos.</p>
+                                    <h2 class="o_b2b_legend">Documento</h2>
+                                    <p t-if="error" class="small text-danger">Por seguridad, vuelve a adjuntar el archivo.</p>
                                     <div class="row g-3">
                                         <t t-foreach="documents" t-as="doc">
                                             <div class="col-md-6">
@@ -221,11 +218,11 @@
                                                     <t t-out="doc[1]"/><t t-if="doc[2]"> *</t><t t-else=""> (opcional)</t>
                                                 </label>
                                                 <input type="file" t-att-name="doc[0]" t-att-id="doc[0]" class="form-control"
-                                                       accept=".pdf,.jpg,.jpeg,.png"
+                                                       accept=".pdf,application/pdf"
                                                        t-att-required="'required' if doc[2] else None"/>
                                             </div>
                                         </t>
-                                        <div class="col-12 form-text">PDF, JPG o PNG, hasta 10 MB por archivo.</div>
+                                        <div class="col-12 form-text">Solo PDF, hasta 10 MB.</div>
                                     </div>
 
                                     <h2 class="o_b2b_legend">Mensaje</h2>

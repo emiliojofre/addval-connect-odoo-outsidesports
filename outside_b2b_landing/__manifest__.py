@@ -9,14 +9,14 @@ Portada pública para los sitios con "B2B: require login" (addval_website_b2b_lo
   "Recién llegados" (4 productos al azar, con stock y sin precio, de cada
   uno de los 4 últimos embarques recibidos).
 * Quien ya inició sesión sigue viendo la portada normal del sitio.
-* /registro-b2b: formulario de solicitud de cuenta con documentos adjuntos.
+* /registro-b2b: formulario de solicitud de cuenta con la copia del e-RUT (PDF).
   Cada envío crea una oportunidad en el CRM (equipo por defecto del sitio,
   etiqueta "Registro B2B") con los archivos adjuntos. Las cuentas se siguen
   creando solo por invitación.
 * Quedan públicas, además, las páginas de condiciones y políticas que se
   enlazan desde el pie de página.
 """,
-    'version': '19.0.1.0.2',
+    'version': '19.0.1.0.3',
     'category': 'Website/Website',
     'author': 'Outside Sports',
     'license': 'LGPL-3',

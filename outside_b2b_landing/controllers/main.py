@@ -13,7 +13,7 @@ _logger = logging.getLogger(__name__)
 NEW_ARRIVALS_SHIPMENTS = 4      # últimos embarques (recepciones validadas)
 NEW_ARRIVALS_PER_SHIPMENT = 4   # productos al azar de cada embarque
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB por archivo
-ALLOWED_EXTENSIONS = ('.pdf', '.jpg', '.jpeg', '.png')
+ALLOWED_EXTENSIONS = ('.pdf',)
 
 BUSINESS_TYPES = [
     ('tienda', 'Tienda física'),
@@ -45,10 +45,7 @@ REGIONS = [
 
 # (campo del formulario, etiqueta, obligatorio)
 DOCUMENTS = [
-    ('doc_patente', 'Patente comercial', True),
-    ('doc_inicio', 'Iniciación de actividades (SII)', True),
-    ('doc_factura', 'Boleta o factura de venta', True),
-    ('doc_carpeta', 'Carpeta tributaria', False),
+    ('doc_erut', 'Copia del e-RUT', True),
 ]
 
 TEXT_FIELDS = [
@@ -226,8 +223,11 @@ class OutsideB2BLanding(Website):
             filename = upload.filename
             if not filename.lower().endswith(ALLOWED_EXTENSIONS):
                 return self._b2b_registration_error(
-                    values, '%s: solo se aceptan archivos PDF, JPG o PNG.' % label)
+                    values, '%s: debe ser un archivo PDF.' % label)
             content = upload.read()
+            if not content.startswith(b'%PDF'):
+                return self._b2b_registration_error(
+                    values, '%s: el archivo no es un PDF válido.' % label)
             if len(content) > MAX_FILE_SIZE:
                 return self._b2b_registration_error(
                     values, '%s: el archivo supera los 10 MB.' % label)
@@ -300,8 +300,8 @@ class OutsideB2BLanding(Website):
 
         names = ['%s - %s' % (label, filename) for label, filename, _content in files]
         lead.message_post(
-            body=(Markup('Documentos adjuntos a la solicitud de registro B2B:<br/>%s') % Markup('<br/>').join(
-                escape(name) for name in names)) if names else 'Solicitud sin documentos adjuntos.',
+            body=(Markup('Documento adjunto a la solicitud de registro B2B:<br/>%s') % Markup('<br/>').join(
+                escape(name) for name in names)) if names else 'Solicitud sin documento adjunto.',
             attachments=[(name, content) for name, (_l, _f, content) in zip(names, files)],
             message_type='comment',
             subtype_xmlid='mail.mt_note',
