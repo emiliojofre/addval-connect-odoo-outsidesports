@@ -1,8 +1,11 @@
+import base64
+import io
 import logging
 import random
 import re
 
 from markupsafe import Markup, escape
+from PIL import Image, ImageChops
 
 from odoo import http
 from odoo.http import request
@@ -62,6 +65,34 @@ TEXT_FIELDS = [
     ('sitio_web', 'Sitio web o redes sociales', False),
     ('mensaje', 'Mensaje', False),
 ]
+
+
+# Logos de marca: se recorta el margen blanco o transparente que traen las
+# imágenes (muchas son cuadradas con el logo en una franja angosta), para que
+# todos ocupen su recuadro de la grilla de forma pareja.
+LOGO_MAX_SIZE = (400, 200)
+LOGO_PADDING = 0.04  # margen propio, como fracción del lado mayor del logo
+_LOGO_CACHE = {}
+
+
+def _trim_logo(raw):
+    img = Image.open(io.BytesIO(raw))
+    img = img.convert('RGBA')
+    white = Image.new('RGBA', img.size, (255, 255, 255, 255))
+    flat = Image.alpha_composite(white, img).convert('RGB')
+    diff = ImageChops.difference(flat, Image.new('RGB', flat.size, (255, 255, 255)))
+    bbox = diff.convert('L').point(lambda p: 255 if p > 20 else 0).getbbox()
+    if bbox:
+        img = img.crop(bbox)
+    pad = int(round(max(img.size) * LOGO_PADDING))
+    if pad:
+        canvas = Image.new('RGBA', (img.width + 2 * pad, img.height + 2 * pad), (255, 255, 255, 0))
+        canvas.paste(img, (pad, pad))
+        img = canvas
+    img.thumbnail(LOGO_MAX_SIZE, Image.LANCZOS)
+    out = io.BytesIO()
+    img.save(out, format='PNG', optimize=True)
+    return out.getvalue()
 
 
 def _clean_rut(value):
@@ -147,9 +178,23 @@ class OutsideB2BLanding(Website):
         brand = request.env['wk.product.brand'].sudo().browse(brand_id).exists()
         if not brand or not brand.is_published or not brand.image:
             raise request.not_found()
-        stream = request.env['ir.binary']._get_image_stream_from(
-            brand, 'image', width=400, height=200)
-        return stream.get_response(max_age=86400)
+        key = (brand.id, str(brand.write_date))
+        data = _LOGO_CACHE.get(key)
+        if data is None:
+            try:
+                data = _trim_logo(base64.b64decode(brand.image))
+            except Exception:
+                _logger.warning('No se pudo recortar el logo de la marca %s', brand.id, exc_info=True)
+                stream = request.env['ir.binary']._get_image_stream_from(
+                    brand, 'image', width=400, height=200)
+                return stream.get_response(max_age=86400)
+            if len(_LOGO_CACHE) > 200:
+                _LOGO_CACHE.clear()
+            _LOGO_CACHE[key] = data
+        return request.make_response(data, headers=[
+            ('Content-Type', 'image/png'),
+            ('Cache-Control', 'public, max-age=86400'),
+        ])
 
     # ------------------------------------------------------------------
     # Solicitud de registro
