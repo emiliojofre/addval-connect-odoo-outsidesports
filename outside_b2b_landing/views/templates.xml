@@ -60,7 +60,7 @@
                         <div class="row g-3 o_b2b_brands">
                             <div t-foreach="brands" t-as="brand" class="col-6 col-md-4 col-lg-2">
                                 <div class="o_b2b_brand">
-                                    <img t-att-src="'/b2b-landing/marca/%s/logo' % brand.id"
+                                    <img t-att-src="'/b2b-landing/marca/%s/logo?v=2-%s' % (brand.id, brand.write_date and brand.write_date.strftime('%Y%m%d%H%M%S'))"
                                          t-att-alt="brand.name" t-att-title="brand.name"
                                          class="img-fluid" loading="lazy"/>
                                 </div>
