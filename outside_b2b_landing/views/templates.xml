@@ -54,45 +54,8 @@
                     </div>
                 </section>
 
-                <section t-if="brands" id="marcas" class="o_b2b_section">
-                    <div class="container">
-                        <h2 class="o_b2b_section_title">Nuestras marcas</h2>
-                        <div class="row g-3 o_b2b_brands">
-                            <div t-foreach="brands" t-as="brand" class="col-6 col-md-4 col-lg-2">
-                                <div class="o_b2b_brand">
-                                    <img t-att-src="'/b2b-landing/marca/%s/logo?v=2-%s' % (brand.id, brand.write_date and brand.write_date.strftime('%Y%m%d%H%M%S'))"
-                                         t-att-alt="brand.name" t-att-title="brand.name"
-                                         class="img-fluid" loading="lazy"/>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section t-if="new_arrivals" id="recien-llegados" class="o_b2b_section o_b2b_section_alt">
-                    <div class="container">
-                        <h2 class="o_b2b_section_title">Recién llegados</h2>
-                        <p class="text-muted">Lo último que llegó a bodega. Los precios los ves al ingresar.</p>
-                        <!-- 3 productos al azar de cada uno de los 4 últimos embarques, en una sola grilla -->
-                        <div class="row g-3">
-                            <div t-foreach="new_arrivals" t-as="product" class="col-6 col-md-4 col-lg-3">
-                                <a t-att-href="'/web/login?redirect=%s' % product.website_url"
-                                   class="card h-100 o_b2b_product text-decoration-none">
-                                    <div class="o_b2b_product_img">
-                                        <img t-att-src="website.image_url(product, 'image_512')"
-                                             t-att-alt="product.name" class="img-fluid" loading="lazy"/>
-                                    </div>
-                                    <div class="card-body">
-                                        <div t-if="product.product_brand_id" class="o_b2b_product_brand"
-                                             t-out="product.product_brand_id.name"/>
-                                        <div class="o_b2b_product_name" t-out="product.name"/>
-                                        <div class="o_b2b_product_cta">Ingresa para ver precio</div>
-                                    </div>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </section>
+                <t t-call="outside_b2b_landing.brands_section"/>
+                <t t-call="outside_b2b_landing.arrivals_section"/>
 
             </div>
 
@@ -123,6 +86,71 @@
                 </div>
             </footer>
         </t>
+    </template>
+
+    <!-- Grilla "Nuestras marcas". Con brand_links, cada logo lleva al catálogo de la marca. -->
+    <template id="brands_section" name="B2B: nuestras marcas">
+        <section t-if="brands" id="marcas" class="o_b2b_section">
+            <div class="container">
+                <h2 class="o_b2b_section_title">Nuestras marcas</h2>
+                <div class="row g-3 o_b2b_brands">
+                    <div t-foreach="brands" t-as="brand" class="col-6 col-md-4 col-lg-2">
+                        <t t-set="logo_src" t-value="'/b2b-landing/marca/%s/logo?v=2-%s' % (brand.id, brand.write_date and brand.write_date.strftime('%Y%m%d%H%M%S'))"/>
+                        <a t-if="brand_links" t-att-href="'/shop?attrib_brand=%s-%s' % (brand.id, brand.id)"
+                           class="o_b2b_brand o_b2b_brand_link" t-att-title="brand.name">
+                            <img t-att-src="logo_src" t-att-alt="brand.name" class="img-fluid" loading="lazy"/>
+                        </a>
+                        <div t-else="" class="o_b2b_brand">
+                            <img t-att-src="logo_src" t-att-alt="brand.name" t-att-title="brand.name"
+                                 class="img-fluid" loading="lazy"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <!-- "Recién llegados": 3 productos al azar de cada uno de los 4 últimos embarques.
+         Sin sesión, las tarjetas llevan al login; con sesión, a la ficha del producto. -->
+    <template id="arrivals_section" name="B2B: recién llegados">
+        <section t-if="new_arrivals" id="recien-llegados" class="o_b2b_section o_b2b_section_alt">
+            <div class="container">
+                <h2 class="o_b2b_section_title">Recién llegados</h2>
+                <p class="text-muted" t-if="arrivals_logged_in">Lo último que llegó a bodega.</p>
+                <p class="text-muted" t-else="">Lo último que llegó a bodega. Los precios los ves al ingresar.</p>
+                <div class="row g-3">
+                    <div t-foreach="new_arrivals" t-as="product" class="col-6 col-md-4 col-lg-3">
+                        <a t-att-href="product.website_url if arrivals_logged_in else '/web/login?redirect=%s' % product.website_url"
+                           class="card h-100 o_b2b_product text-decoration-none">
+                            <div class="o_b2b_product_img">
+                                <img t-att-src="website.image_url(product, 'image_512')"
+                                     t-att-alt="product.name" class="img-fluid" loading="lazy"/>
+                            </div>
+                            <div class="card-body">
+                                <div t-if="product.product_brand_id" class="o_b2b_product_brand"
+                                     t-out="product.product_brand_id.name"/>
+                                <div class="o_b2b_product_name" t-out="product.name"/>
+                                <div class="o_b2b_product_cta" t-if="arrivals_logged_in">Ver producto</div>
+                                <div class="o_b2b_product_cta" t-else="">Ingresa para ver precio</div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <!-- Portada con sesión: las mismas secciones, al final del contenido de la página de inicio.
+         Solo aparecen cuando el controlador de la portada entrega b2b_home_sections. -->
+    <template id="home_sections" inherit_id="website.layout" name="B2B: marcas y recién llegados en la portada">
+        <xpath expr="//main" position="inside">
+            <div t-if="b2b_home_sections" class="o_b2b_home">
+                <t t-set="brand_links" t-value="True"/>
+                <t t-set="arrivals_logged_in" t-value="True"/>
+                <t t-call="outside_b2b_landing.brands_section"/>
+                <t t-call="outside_b2b_landing.arrivals_section"/>
+            </div>
+        </xpath>
     </template>
 
     <!-- Formulario de solicitud de registro -->
