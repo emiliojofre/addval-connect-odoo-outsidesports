@@ -12,10 +12,9 @@
                     <div class="container">
                         <div class="row g-4 g-lg-5 align-items-center">
                             <div class="col-lg-7">
-                                <p class="o_b2b_eyebrow">Venta mayorista para tiendas y talleres</p>
+                                <p class="o_b2b_eyebrow">Venta exclusiva a tiendas y talleres</p>
                                 <h1 class="o_b2b_title h2">Somos especialistas en componentes y accesorios de bicicleta. Potenciamos tu negocio con un exclusivo portafolio de marcas, operaciones ágiles y asesoría experta.</h1>
                                 <div class="o_b2b_join">
-                                    <h2 class="h4">¿Quieres ser parte de nuestra red de tiendas y talleres?</h2>
                                     <a href="/registro-b2b" class="btn btn-primary btn-lg">Solicita tu registro AQUÍ</a>
                                 </div>
                             </div>
