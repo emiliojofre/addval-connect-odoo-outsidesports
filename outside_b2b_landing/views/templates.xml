@@ -172,10 +172,10 @@
                                             <label for="state_id" class="form-label">Región *</label>
                                             <select name="state_id" id="state_id" class="form-select" required="required">
                                                 <option value="">Selecciona…</option>
-                                                <t t-foreach="states" t-as="state">
-                                                    <option t-att-value="state.id"
-                                                            t-att-selected="values.get('state_id') == str(state.id)"
-                                                            t-out="state.name"/>
+                                                <t t-foreach="regions" t-as="region">
+                                                    <option t-att-value="region[0].id"
+                                                            t-att-selected="values.get('state_id') == str(region[0].id)"
+                                                            t-out="region[1]"/>
                                                 </t>
                                             </select>
                                         </div>

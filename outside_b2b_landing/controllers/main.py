@@ -23,6 +23,26 @@ BUSINESS_TYPES = [
     ('fisica_online', 'Tienda física y online'),
 ]
 
+# Regiones de norte a sur: (código de res.country.state, nombre visible)
+REGIONS = [
+    ('15', 'Arica y Parinacota'),
+    ('01', 'Tarapacá'),
+    ('02', 'Antofagasta'),
+    ('CL-AT', 'Atacama'),
+    ('04', 'Coquimbo'),
+    ('05', 'Valparaíso'),
+    ('13', 'Metropolitana de Santiago'),
+    ('06', "Libertador Gral. Bernardo O'Higgins"),
+    ('07', 'Maule'),
+    ('16', 'Ñuble'),
+    ('08', 'Biobío'),
+    ('09', 'La Araucanía'),
+    ('14', 'Los Ríos'),
+    ('10', 'Los Lagos'),
+    ('11', 'Aysén del Gral. Carlos Ibáñez del Campo'),
+    ('12', 'Magallanes y de la Antártica Chilena'),
+]
+
 # (campo del formulario, etiqueta, obligatorio)
 DOCUMENTS = [
     ('doc_patente', 'Patente comercial', True),
@@ -137,13 +157,24 @@ class OutsideB2BLanding(Website):
     # ------------------------------------------------------------------
     # Solicitud de registro
     # ------------------------------------------------------------------
-    def _b2b_registration_values(self, values=None, error=None):
+    def _b2b_regions(self):
+        """Las 16 regiones de Chile, de norte a sur, como (estado, nombre visible).
+
+        En la base, res.country.state de Chile mezcla regiones (códigos 01-16;
+        Atacama es CL-AT) con provincias, y las regiones se llaman "I Región",
+        "II Región"... Aquí se muestran solo las regiones, con su nombre.
+        """
         chile = request.env.ref('base.cl')
+        states = request.env['res.country.state'].sudo().search([
+            ('country_id', '=', chile.id), ('code', 'in', [c for c, _n in REGIONS])])
+        by_code = {s.code: s for s in states}
+        return [(by_code[code], name) for code, name in REGIONS if code in by_code]
+
+    def _b2b_registration_values(self, values=None, error=None):
         return {
             'values': values or {},
             'error': error,
-            'states': request.env['res.country.state'].sudo().search(
-                [('country_id', '=', chile.id)], order='code'),
+            'regions': self._b2b_regions(),
             'business_types': BUSINESS_TYPES,
             'documents': DOCUMENTS,
         }
@@ -170,7 +201,8 @@ class OutsideB2BLanding(Website):
 
         missing = [label for name, label, required in TEXT_FIELDS
                    if required and not values[name]]
-        if not values['state_id']:
+        if values['state_id'] not in {str(state.id) for state, _name in self._b2b_regions()}:
+            values['state_id'] = ''
             missing.append('Región')
         if missing:
             return self._b2b_registration_error(
@@ -213,9 +245,8 @@ class OutsideB2BLanding(Website):
         env = request.env(su=True)
         website = request.website
         chile = env.ref('base.cl')
-        state = env['res.country.state'].browse(int(values['state_id'])).exists()
-        if state and state.country_id != chile:
-            state = env['res.country.state']
+        regions = {str(s.id): (s, name) for s, name in self._b2b_regions()}
+        state, region_name = regions.get(values['state_id'], (env['res.country.state'], ''))
         business = dict(BUSINESS_TYPES).get(values['tipo_negocio'], values['tipo_negocio'])
         rut = _format_rut(values['rut'])
 
@@ -226,7 +257,7 @@ class OutsideB2BLanding(Website):
             ('Tipo de negocio', business),
             ('Dirección', values['direccion']),
             ('Comuna', values['comuna']),
-            ('Región', state.name or ''),
+            ('Región', region_name),
             ('Contacto', values['contacto']),
             ('Correo', values['email']),
             ('Teléfono', values['telefono']),
