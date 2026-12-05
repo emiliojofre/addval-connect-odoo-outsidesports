@@ -101,3 +101,13 @@
         overflow: hidden;
     }
 }
+
+// En la portada pública el encabezado queda solo con el logo: sin menú,
+// carrito, búsqueda ni "Identificarse" (el login está en la misma portada).
+body:has(.o_b2b_landing) header#top {
+    nav[aria-label="Main"] #o_main_nav > :not(.navbar-brand),
+    .o_header_mobile .o_main_nav > :not(.d-flex),
+    .o_header_mobile .o_header_mobile_buttons_wrap {
+        display: none !important;
+    }
+}
