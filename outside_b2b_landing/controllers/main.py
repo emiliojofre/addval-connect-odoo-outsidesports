@@ -1,0 +1,281 @@
+import base64
+import logging
+import random
+import re
+
+from markupsafe import Markup, escape
+
+from odoo import http
+from odoo.http import request
+from odoo.addons.website.controllers.main import Website
+
+_logger = logging.getLogger(__name__)
+
+NEW_ARRIVALS_SHIPMENTS = 4      # últimos embarques (recepciones validadas)
+NEW_ARRIVALS_PER_SHIPMENT = 4   # productos al azar de cada embarque
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB por archivo
+ALLOWED_EXTENSIONS = ('.pdf', '.jpg', '.jpeg', '.png')
+
+BUSINESS_TYPES = [
+    ('tienda', 'Tienda física'),
+    ('taller', 'Taller mecánico'),
+    ('tienda_taller', 'Tienda y taller'),
+    ('online', 'Tienda online'),
+    ('fisica_online', 'Tienda física y online'),
+]
+
+# (campo del formulario, etiqueta, obligatorio)
+DOCUMENTS = [
+    ('doc_patente', 'Patente comercial', True),
+    ('doc_inicio', 'Iniciación de actividades (SII)', True),
+    ('doc_factura', 'Boleta o factura de venta', True),
+    ('doc_carpeta', 'Carpeta tributaria', False),
+]
+
+TEXT_FIELDS = [
+    # (campo, etiqueta, obligatorio)
+    ('rut', 'RUT', True),
+    ('razon_social', 'Razón social', True),
+    ('giro', 'Giro', True),
+    ('direccion', 'Dirección comercial', True),
+    ('comuna', 'Comuna', True),
+    ('contacto', 'Nombre de contacto', True),
+    ('email', 'Correo electrónico', True),
+    ('telefono', 'Teléfono', True),
+    ('tipo_negocio', 'Tipo de negocio', True),
+    ('sitio_web', 'Sitio web o redes sociales', False),
+    ('mensaje', 'Mensaje', False),
+]
+
+
+def _clean_rut(value):
+    return re.sub(r'[^0-9kK]', '', value or '').upper()
+
+
+def _rut_is_valid(value):
+    rut = _clean_rut(value)
+    if len(rut) < 2 or not rut[:-1].isdigit():
+        return False
+    body, dv = rut[:-1], rut[-1]
+    total, factor = 0, 2
+    for digit in reversed(body):
+        total += int(digit) * factor
+        factor = 2 if factor == 7 else factor + 1
+    expected = 11 - total % 11
+    expected = {11: '0', 10: 'K'}.get(expected, str(expected))
+    return dv == expected
+
+
+def _format_rut(value):
+    rut = _clean_rut(value)
+    body, dv = rut[:-1], rut[-1]
+    return '%s-%s' % ('{:,}'.format(int(body)).replace(',', '.'), dv)
+
+
+class OutsideB2BLanding(Website):
+
+    # ------------------------------------------------------------------
+    # Portada
+    # ------------------------------------------------------------------
+    @http.route()
+    def index(self, **kw):
+        website = request.website
+        if website.b2b_login_required and request.env.user._is_public():
+            return request.render('outside_b2b_landing.landing', {
+                'brands': self._b2b_landing_brands(),
+                'new_arrivals': self._b2b_landing_new_arrivals(website),
+            })
+        return super().index(**kw)
+
+    def _b2b_landing_brands(self):
+        return request.env['wk.product.brand'].sudo().search(
+            [('is_published', '=', True), ('image', '!=', False)],
+            order='sequence, name',
+        )
+
+    def _b2b_landing_new_arrivals(self, website):
+        """Hasta 4 productos al azar de cada uno de los 4 últimos embarques.
+
+        Embarque = recepción validada de una orden de compra (así quedan fuera
+        las devoluciones de clientes) que trae al menos un producto publicado
+        en el sitio y con stock. Las recepciones sin productos así se saltan.
+        """
+        env = request.env(su=True)
+        Template = env['product.template']
+        pickings = env['stock.picking'].search([
+            ('state', '=', 'done'),
+            ('picking_type_code', '=', 'incoming'),
+            ('purchase_id', '!=', False),
+        ], order='date_done desc, id desc', limit=40)
+        shown = Template
+        groups = []  # una lista de productos por embarque, para mostrar una fila por embarque
+        for picking in pickings:
+            candidates = picking.move_ids.filtered(
+                lambda m: m.state == 'done').product_id.product_tmpl_id.filtered(
+                lambda t: t.is_published and t.sale_ok
+                and t.website_id.id in (False, website.id)
+                and t.qty_available > 0) - shown
+            if not candidates:
+                continue
+            picked = Template.concat(*random.sample(
+                list(candidates), min(NEW_ARRIVALS_PER_SHIPMENT, len(candidates))))
+            shown |= picked
+            groups.append(picked)
+            if len(groups) >= NEW_ARRIVALS_SHIPMENTS:
+                break
+        return groups
+
+    @http.route('/b2b-landing/marca/<int:brand_id>/logo', type='http', auth='public',
+                website=True, sitemap=False)
+    def b2b_landing_brand_logo(self, brand_id, **kw):
+        brand = request.env['wk.product.brand'].sudo().browse(brand_id).exists()
+        if not brand or not brand.is_published or not brand.image:
+            raise request.not_found()
+        stream = request.env['ir.binary']._get_image_stream_from(
+            brand, 'image', width=400, height=200)
+        return stream.get_response(max_age=86400)
+
+    # ------------------------------------------------------------------
+    # Solicitud de registro
+    # ------------------------------------------------------------------
+    def _b2b_registration_values(self, values=None, error=None):
+        chile = request.env.ref('base.cl')
+        return {
+            'values': values or {},
+            'error': error,
+            'states': request.env['res.country.state'].sudo().search(
+                [('country_id', '=', chile.id)], order='code'),
+            'business_types': BUSINESS_TYPES,
+            'documents': DOCUMENTS,
+        }
+
+    @http.route('/registro-b2b', type='http', auth='public', website=True, sitemap=True)
+    def b2b_registration(self, **kw):
+        return request.render('outside_b2b_landing.registration',
+                              self._b2b_registration_values())
+
+    @http.route('/registro-b2b/gracias', type='http', auth='public', website=True, sitemap=False)
+    def b2b_registration_thanks(self, **kw):
+        return request.render('outside_b2b_landing.registration_thanks')
+
+    @http.route('/registro-b2b/enviar', type='http', auth='public', website=True,
+                methods=['POST'], sitemap=False)
+    def b2b_registration_submit(self, **post):
+        # Campo trampa: los bots lo llenan, las personas no lo ven.
+        if post.get('empresa_web_confirm'):
+            return request.redirect('/registro-b2b/gracias')
+
+        values = {name: (post.get(name) or '').strip() for name, _label, _req in TEXT_FIELDS}
+        values['state_id'] = post.get('state_id') or ''
+        values['acepta'] = post.get('acepta') or ''
+
+        missing = [label for name, label, required in TEXT_FIELDS
+                   if required and not values[name]]
+        if not values['state_id']:
+            missing.append('Región')
+        if missing:
+            return self._b2b_registration_error(
+                values, 'Faltan datos obligatorios: %s.' % ', '.join(missing))
+        if not _rut_is_valid(values['rut']):
+            return self._b2b_registration_error(values, 'El RUT ingresado no es válido.')
+        if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', values['email']):
+            return self._b2b_registration_error(values, 'El correo electrónico no es válido.')
+        if not values['acepta']:
+            return self._b2b_registration_error(
+                values, 'Debes aceptar las condiciones de uso para enviar la solicitud.')
+
+        files = []
+        for name, label, required in DOCUMENTS:
+            upload = request.httprequest.files.get(name)
+            if not upload or not upload.filename:
+                if required:
+                    return self._b2b_registration_error(
+                        values, 'Falta adjuntar: %s.' % label)
+                continue
+            filename = upload.filename
+            if not filename.lower().endswith(ALLOWED_EXTENSIONS):
+                return self._b2b_registration_error(
+                    values, '%s: solo se aceptan archivos PDF, JPG o PNG.' % label)
+            content = upload.read()
+            if len(content) > MAX_FILE_SIZE:
+                return self._b2b_registration_error(
+                    values, '%s: el archivo supera los 10 MB.' % label)
+            files.append((label, filename, content))
+
+        lead = self._b2b_create_lead(values, files)
+        _logger.info('Solicitud de registro B2B recibida: crm.lead %s', lead.id)
+        return request.redirect('/registro-b2b/gracias')
+
+    def _b2b_registration_error(self, values, message):
+        return request.render('outside_b2b_landing.registration',
+                              self._b2b_registration_values(values, message))
+
+    def _b2b_create_lead(self, values, files):
+        env = request.env(su=True)
+        website = request.website
+        chile = env.ref('base.cl')
+        state = env['res.country.state'].browse(int(values['state_id'])).exists()
+        if state and state.country_id != chile:
+            state = env['res.country.state']
+        business = dict(BUSINESS_TYPES).get(values['tipo_negocio'], values['tipo_negocio'])
+        rut = _format_rut(values['rut'])
+
+        rows = [
+            ('RUT', rut),
+            ('Razón social', values['razon_social']),
+            ('Giro', values['giro']),
+            ('Tipo de negocio', business),
+            ('Dirección', values['direccion']),
+            ('Comuna', values['comuna']),
+            ('Región', state.name or ''),
+            ('Contacto', values['contacto']),
+            ('Correo', values['email']),
+            ('Teléfono', values['telefono']),
+            ('Sitio web / redes', values['sitio_web']),
+            ('Mensaje', values['mensaje']),
+        ]
+        description = Markup('<p><b>Solicitud de registro B2B</b> enviada desde %s</p><ul>%s</ul>') % (
+            website.name,
+            Markup('').join(
+                Markup('<li><b>%s:</b> %s</li>') % (label, value) for label, value in rows if value),
+        )
+
+        use_leads = env.ref('crm.group_use_lead') in env.ref('base.group_user').all_implied_ids
+        tag = env.ref('outside_b2b_landing.crm_tag_registro_b2b', raise_if_not_found=False)
+        lead_vals = {
+            'name': 'Registro B2B: %s (%s)' % (values['razon_social'], rut),
+            'type': 'lead' if use_leads else 'opportunity',
+            'partner_name': values['razon_social'],
+            'contact_name': values['contacto'],
+            'email_from': values['email'],
+            'phone': values['telefono'],
+            'website': values['sitio_web'] or False,
+            'street': values['direccion'],
+            'city': values['comuna'],
+            'state_id': state.id or False,
+            'country_id': chile.id,
+            'description': description,
+            'tag_ids': [(6, 0, tag.ids)] if tag else False,
+        }
+        if 'crm_default_team_id' in website._fields and website.crm_default_team_id:
+            lead_vals['team_id'] = website.crm_default_team_id.id
+        if 'crm_default_user_id' in website._fields and website.crm_default_user_id:
+            lead_vals['user_id'] = website.crm_default_user_id.id
+        lead = env['crm.lead'].with_context(mail_create_nosubscribe=True).create(lead_vals)
+
+        attachments = env['ir.attachment']
+        for label, filename, content in files:
+            attachments |= env['ir.attachment'].create({
+                'name': '%s - %s' % (label, filename),
+                'datas': base64.b64encode(content),
+                'res_model': 'crm.lead',
+                'res_id': lead.id,
+            })
+        lead.message_post(
+            body=Markup('Documentos adjuntos a la solicitud de registro B2B:<br/>%s') % Markup('<br/>').join(
+                escape(att.name) for att in attachments) if attachments else 'Solicitud sin documentos adjuntos.',
+            attachment_ids=attachments.ids,
+            message_type='comment',
+            subtype_xmlid='mail.mt_note',
+        )
+        return lead

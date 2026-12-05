@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Portada pública del B2B (visitantes sin sesión) -->
+    <template id="landing" name="B2B: portada pública">
+        <t t-call="website.layout">
+            <t t-set="pageName" t-value="'b2b_landing'"/>
+            <t t-set="additional_title" t-value="'Mayorista de componentes de bicicleta'"/>
+            <div id="wrap" class="o_b2b_landing">
+
+                <section class="o_b2b_hero">
+                    <div class="container">
+                        <div class="row g-4 g-lg-5 align-items-center">
+                            <div class="col-lg-7">
+                                <p class="o_b2b_eyebrow">Venta mayorista para tiendas y talleres</p>
+                                <h1 class="o_b2b_title">Especialistas en componentes de bicicleta</h1>
+                                <p class="lead">Somos especialistas en componentes de bicicleta y contamos con un exclusivo portafolio de marcas.</p>
+                                <div class="o_b2b_join">
+                                    <h2 class="h4">¿Quieres ser parte de nuestra red de tiendas y talleres?</h2>
+                                    <a href="/registro-b2b" class="btn btn-primary btn-lg">Solicita tu registro AQUÍ</a>
+                                </div>
+                            </div>
+                            <div class="col-lg-5">
+                                <div id="b2b-login" class="card o_b2b_login shadow-sm">
+                                    <div class="card-body p-4">
+                                        <h2 class="h4 mb-1">Acceso clientes</h2>
+                                        <p class="text-muted small mb-3">Precios mayoristas, stock y tus pedidos.</p>
+                                        <form role="form" action="/web/login" method="post">
+                                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                            <input type="hidden" name="type" value="password"/>
+                                            <input type="hidden" name="redirect" value="/"/>
+                                            <div class="mb-3">
+                                                <label for="b2b_login" class="form-label">Correo electrónico</label>
+                                                <input type="email" name="login" id="b2b_login" class="form-control"
+                                                       placeholder="nombre@tutienda.cl" required="required"
+                                                       autocapitalize="off" autocomplete="username"/>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="b2b_password" class="form-label">Contraseña</label>
+                                                <input type="password" name="password" id="b2b_password" class="form-control"
+                                                       required="required" autocomplete="current-password" maxlength="4096"/>
+                                            </div>
+                                            <div class="d-grid">
+                                                <button type="submit" class="btn btn-primary">Ingresar</button>
+                                            </div>
+                                        </form>
+                                        <div class="d-flex justify-content-between flex-wrap gap-2 small mt-3">
+                                            <a href="/web/reset_password">¿Olvidaste tu contraseña?</a>
+                                            <a href="/registro-b2b">¿Aún no eres cliente?</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section t-if="brands" id="marcas" class="o_b2b_section">
+                    <div class="container">
+                        <h2 class="o_b2b_section_title">Nuestras marcas</h2>
+                        <div class="row g-3 o_b2b_brands">
+                            <div t-foreach="brands" t-as="brand" class="col-6 col-md-4 col-lg-2">
+                                <div class="o_b2b_brand">
+                                    <img t-att-src="'/b2b-landing/marca/%s/logo' % brand.id"
+                                         t-att-alt="brand.name" t-att-title="brand.name"
+                                         class="img-fluid" loading="lazy"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section t-if="new_arrivals" id="recien-llegados" class="o_b2b_section o_b2b_section_alt">
+                    <div class="container">
+                        <h2 class="o_b2b_section_title">Recién llegados</h2>
+                        <p class="text-muted">Lo último que llegó a bodega. Los precios los ves al ingresar.</p>
+                        <!-- Una fila por embarque, hasta 4 productos al azar en cada una -->
+                        <div t-foreach="new_arrivals" t-as="shipment" class="row g-3 mb-3">
+                            <div t-foreach="shipment" t-as="product" class="col-6 col-md-4 col-lg-3">
+                                <a t-att-href="'/web/login?redirect=%s' % product.website_url"
+                                   class="card h-100 o_b2b_product text-decoration-none">
+                                    <div class="o_b2b_product_img">
+                                        <img t-att-src="website.image_url(product, 'image_512')"
+                                             t-att-alt="product.name" class="img-fluid" loading="lazy"/>
+                                    </div>
+                                    <div class="card-body">
+                                        <div t-if="product.product_brand_id" class="o_b2b_product_brand"
+                                             t-out="product.product_brand_id.name"/>
+                                        <div class="o_b2b_product_name" t-out="product.name"/>
+                                        <div class="o_b2b_product_cta">Ingresa para ver precio</div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </t>
+    </template>
+
+    <!-- Formulario de solicitud de registro -->
+    <template id="registration" name="B2B: solicitud de registro">
+        <t t-call="website.layout">
+            <t t-set="pageName" t-value="'b2b_registration'"/>
+            <t t-set="additional_title" t-value="'Solicita tu registro'"/>
+            <div id="wrap" class="o_b2b_landing">
+                <section class="o_b2b_section">
+                    <div class="container">
+                        <div class="row g-5">
+                            <div class="col-lg-4">
+                                <h1 class="o_b2b_title h2">Solicita tu registro como cliente mayorista</h1>
+                                <p>Vendemos a tiendas de bicicletas, talleres mecánicos y negocios deportivos establecidos.</p>
+                                <h2 class="h6 mt-4">Documentos que necesitarás</h2>
+                                <ul class="small">
+                                    <li>Patente comercial vigente</li>
+                                    <li>Iniciación de actividades (SII)</li>
+                                    <li>Una boleta o factura de venta</li>
+                                    <li>Carpeta tributaria (opcional)</li>
+                                </ul>
+                                <p class="small text-muted">Revisamos cada solicitud y, si es aprobada, te enviamos por correo la invitación para crear tu acceso. Tus datos solo se usan para evaluar la apertura de tu cuenta.</p>
+                            </div>
+                            <div class="col-lg-8">
+                                <div t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
+                                <form action="/registro-b2b/enviar" method="post" enctype="multipart/form-data"
+                                      class="o_b2b_registration">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <div class="o_b2b_hp" aria-hidden="true">
+                                        <label for="empresa_web_confirm">No llenar</label>
+                                        <input type="text" name="empresa_web_confirm" id="empresa_web_confirm"
+                                               tabindex="-1" autocomplete="off"/>
+                                    </div>
+
+                                    <h2 class="o_b2b_legend">Datos del negocio</h2>
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label for="rut" class="form-label">RUT *</label>
+                                            <input type="text" name="rut" id="rut" class="form-control" required="required"
+                                                   placeholder="12.345.678-9" t-att-value="values.get('rut')"/>
+                                        </div>
+                                        <div class="col-md-8">
+                                            <label for="razon_social" class="form-label">Razón social *</label>
+                                            <input type="text" name="razon_social" id="razon_social" class="form-control"
+                                                   required="required" t-att-value="values.get('razon_social')"/>
+                                        </div>
+                                        <div class="col-md-8">
+                                            <label for="giro" class="form-label">Giro *</label>
+                                            <input type="text" name="giro" id="giro" class="form-control" required="required"
+                                                   placeholder="Ej: venta de bicicletas y accesorios"
+                                                   t-att-value="values.get('giro')"/>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="tipo_negocio" class="form-label">Tipo de negocio *</label>
+                                            <select name="tipo_negocio" id="tipo_negocio" class="form-select" required="required">
+                                                <option value="">Selecciona…</option>
+                                                <t t-foreach="business_types" t-as="bt">
+                                                    <option t-att-value="bt[0]" t-att-selected="values.get('tipo_negocio') == bt[0]"
+                                                            t-out="bt[1]"/>
+                                                </t>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <h2 class="o_b2b_legend">Ubicación</h2>
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label for="direccion" class="form-label">Dirección comercial *</label>
+                                            <input type="text" name="direccion" id="direccion" class="form-control"
+                                                   required="required" t-att-value="values.get('direccion')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="state_id" class="form-label">Región *</label>
+                                            <select name="state_id" id="state_id" class="form-select" required="required">
+                                                <option value="">Selecciona…</option>
+                                                <t t-foreach="states" t-as="state">
+                                                    <option t-att-value="state.id"
+                                                            t-att-selected="values.get('state_id') == str(state.id)"
+                                                            t-out="state.name"/>
+                                                </t>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="comuna" class="form-label">Comuna *</label>
+                                            <input type="text" name="comuna" id="comuna" class="form-control"
+                                                   required="required" t-att-value="values.get('comuna')"/>
+                                        </div>
+                                    </div>
+
+                                    <h2 class="o_b2b_legend">Contacto</h2>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="contacto" class="form-label">Nombre de contacto *</label>
+                                            <input type="text" name="contacto" id="contacto" class="form-control"
+                                                   required="required" t-att-value="values.get('contacto')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="telefono" class="form-label">Teléfono *</label>
+                                            <input type="tel" name="telefono" id="telefono" class="form-control"
+                                                   required="required" placeholder="+56 9 1234 5678"
+                                                   t-att-value="values.get('telefono')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="email" class="form-label">Correo electrónico *</label>
+                                            <input type="email" name="email" id="email" class="form-control"
+                                                   required="required" t-att-value="values.get('email')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="sitio_web" class="form-label">Sitio web o redes sociales</label>
+                                            <input type="text" name="sitio_web" id="sitio_web" class="form-control"
+                                                   placeholder="www.tutienda.cl o @tutienda"
+                                                   t-att-value="values.get('sitio_web')"/>
+                                        </div>
+                                    </div>
+
+                                    <h2 class="o_b2b_legend">Documentos</h2>
+                                    <p t-if="error" class="small text-danger">Por seguridad, vuelve a adjuntar los archivos.</p>
+                                    <div class="row g-3">
+                                        <t t-foreach="documents" t-as="doc">
+                                            <div class="col-md-6">
+                                                <label t-att-for="doc[0]" class="form-label">
+                                                    <t t-out="doc[1]"/><t t-if="doc[2]"> *</t><t t-else=""> (opcional)</t>
+                                                </label>
+                                                <input type="file" t-att-name="doc[0]" t-att-id="doc[0]" class="form-control"
+                                                       accept=".pdf,.jpg,.jpeg,.png"
+                                                       t-att-required="'required' if doc[2] else None"/>
+                                            </div>
+                                        </t>
+                                        <div class="col-12 form-text">PDF, JPG o PNG, hasta 10 MB por archivo.</div>
+                                    </div>
+
+                                    <h2 class="o_b2b_legend">Mensaje</h2>
+                                    <label for="mensaje" class="form-label">¿Algo que debamos saber? (opcional)</label>
+                                    <textarea name="mensaje" id="mensaje" class="form-control" rows="3"
+                                              t-out="values.get('mensaje')"/>
+
+                                    <div class="form-check mt-4">
+                                        <input type="checkbox" name="acepta" id="acepta" value="1" class="form-check-input"
+                                               required="required" t-att-checked="'checked' if values.get('acepta') else None"/>
+                                        <label for="acepta" class="form-check-label">
+                                            Declaro que cuento con un negocio establecido y que la información enviada es verídica.
+                                            Acepto las <a href="/condiciones-de-uso" target="_blank">condiciones de uso</a>.
+                                        </label>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-lg mt-4">Enviar solicitud</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="registration_thanks" name="B2B: solicitud recibida">
+        <t t-call="website.layout">
+            <t t-set="pageName" t-value="'b2b_registration_thanks'"/>
+            <div id="wrap" class="o_b2b_landing">
+                <section class="o_b2b_section">
+                    <div class="container text-center" style="max-width: 640px;">
+                        <h1 class="o_b2b_title h2">¡Recibimos tu solicitud!</h1>
+                        <p class="lead">Revisaremos tus antecedentes y te escribiremos al correo que indicaste.</p>
+                        <p>Si tienes dudas, escríbenos a <a href="mailto:contacto@outsidesports.cl">contacto@outsidesports.cl</a>.</p>
+                        <a href="/" class="btn btn-primary mt-3">Volver al inicio</a>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+</odoo>
