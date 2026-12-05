@@ -111,3 +111,9 @@ body:has(.o_b2b_landing) header#top {
         display: none !important;
     }
 }
+
+// Logo del pie de la portada: el logo de Outside Sports es negro, se muestra en blanco.
+.o_b2b_footer_logo img {
+    max-height: 72px;
+    filter: brightness(0) invert(1);
+}

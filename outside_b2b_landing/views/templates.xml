@@ -5,6 +5,7 @@
     <template id="landing" name="B2B: portada pública">
         <t t-call="website.layout">
             <t t-set="pageName" t-value="'b2b_landing'"/>
+            <t t-set="no_footer" t-value="True"/>
             <t t-set="additional_title" t-value="'Mayorista de componentes de bicicleta'"/>
             <div id="wrap" class="o_b2b_landing">
 
@@ -94,6 +95,33 @@
                 </section>
 
             </div>
+
+            <!-- Pie de página propio de la portada (el del sitio queda oculto con no_footer) -->
+            <footer id="bottom" class="o_footer o_colored_level o_cc o_b2b_footer">
+                <div class="container py-5">
+                    <div class="row g-4">
+                        <div class="col-lg-3">
+                            <a href="/" class="o_b2b_footer_logo d-inline-block">
+                                <img src="/web/image/website/3/logo" alt="Outside Sports" class="img-fluid"/>
+                            </a>
+                        </div>
+                        <div class="col-lg-5">
+                            <h5 class="mb-3">Nosotros</h5>
+                            <p class="mb-0">Somos una empresa especialista en componentes de bicicleta.<br/>Nos inspira promover entre los ciclistas la mejora experiencia de manejo posible. Esto, a través de exclusivo portafolio de marcas, operaciones eficientes, una amplia red de distribuidores y excelencia en el soporte</p>
+                        </div>
+                        <div class="col-lg-4">
+                            <h5 class="mb-3">¿Quieres ser distribuidor?</h5>
+                            <a href="/registro-b2b" class="btn btn-primary mb-3">Solicita tu registro AQUÍ</a>
+                            <p class="mb-0">¿Otras consultas? <a href="mailto:contacto@outsidesports.cl">contacto@outsidesports.cl</a></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="o_footer_copyright o_colored_level o_cc">
+                    <div class="container py-3">
+                        <span class="text-muted">Copyright © Outside Sports Spa. All Rights Reserved</span>
+                    </div>
+                </div>
+            </footer>
         </t>
     </template>
 
