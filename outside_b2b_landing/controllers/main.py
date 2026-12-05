@@ -14,7 +14,8 @@ from odoo.addons.website.controllers.main import Website
 _logger = logging.getLogger(__name__)
 
 NEW_ARRIVALS_SHIPMENTS = 4      # últimos embarques (recepciones validadas)
-NEW_ARRIVALS_PER_SHIPMENT = 4   # productos al azar de cada embarque
+NEW_ARRIVALS_PER_SHIPMENT = 3   # productos al azar de cada embarque
+NEW_ARRIVALS_TOTAL = NEW_ARRIVALS_SHIPMENTS * NEW_ARRIVALS_PER_SHIPMENT  # 12: tres filas de 4
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB por archivo
 ALLOWED_EXTENSIONS = ('.pdf',)
 
@@ -141,11 +142,12 @@ class OutsideB2BLanding(Website):
         )
 
     def _b2b_landing_new_arrivals(self, website):
-        """Hasta 4 productos al azar de cada uno de los 4 últimos embarques.
+        """3 productos al azar de cada uno de los 4 últimos embarques (12 en total).
 
         Embarque = recepción validada de una orden de compra (así quedan fuera
-        las devoluciones de clientes) que trae al menos un producto publicado
-        en el sitio y con stock. Las recepciones sin productos así se saltan.
+        las devoluciones de clientes). Solo cuentan productos publicados en el
+        sitio y con stock. Si un embarque aporta menos de 3, se completa con
+        los embarques anteriores, para que la grilla quede siempre pareja.
         """
         env = request.env(su=True)
         Template = env['product.template']
@@ -155,7 +157,7 @@ class OutsideB2BLanding(Website):
             ('purchase_id', '!=', False),
         ], order='date_done desc, id desc', limit=40)
         shown = Template
-        groups = []  # una lista de productos por embarque, para mostrar una fila por embarque
+        result = Template
         for picking in pickings:
             candidates = picking.move_ids.filtered(
                 lambda m: m.state == 'done').product_id.product_tmpl_id.filtered(
@@ -164,13 +166,14 @@ class OutsideB2BLanding(Website):
                 and t.qty_available > 0) - shown
             if not candidates:
                 continue
-            picked = Template.concat(*random.sample(
-                list(candidates), min(NEW_ARRIVALS_PER_SHIPMENT, len(candidates))))
+            take = min(NEW_ARRIVALS_PER_SHIPMENT, len(candidates),
+                       NEW_ARRIVALS_TOTAL - len(result))
+            picked = Template.concat(*random.sample(list(candidates), take))
             shown |= picked
-            groups.append(picked)
-            if len(groups) >= NEW_ARRIVALS_SHIPMENTS:
+            result |= picked
+            if len(result) >= NEW_ARRIVALS_TOTAL:
                 break
-        return groups
+        return result
 
     @http.route('/b2b-landing/marca/<int:brand_id>/logo', type='http', auth='public',
                 website=True, sitemap=False)

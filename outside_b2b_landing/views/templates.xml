@@ -72,9 +72,9 @@
                     <div class="container">
                         <h2 class="o_b2b_section_title">Recién llegados</h2>
                         <p class="text-muted">Lo último que llegó a bodega. Los precios los ves al ingresar.</p>
-                        <!-- Una fila por embarque, hasta 4 productos al azar en cada una -->
-                        <div t-foreach="new_arrivals" t-as="shipment" class="row g-3 mb-3">
-                            <div t-foreach="shipment" t-as="product" class="col-6 col-md-4 col-lg-3">
+                        <!-- 3 productos al azar de cada uno de los 4 últimos embarques, en una sola grilla -->
+                        <div class="row g-3">
+                            <div t-foreach="new_arrivals" t-as="product" class="col-6 col-md-4 col-lg-3">
                                 <a t-att-href="'/web/login?redirect=%s' % product.website_url"
                                    class="card h-100 o_b2b_product text-decoration-none">
                                     <div class="o_b2b_product_img">
