@@ -1,4 +1,3 @@
-import base64
 import logging
 import random
 import re
@@ -257,24 +256,22 @@ class OutsideB2BLanding(Website):
             'description': description,
             'tag_ids': [(6, 0, tag.ids)] if tag else False,
         }
-        if 'crm_default_team_id' in website._fields and website.crm_default_team_id:
-            lead_vals['team_id'] = website.crm_default_team_id.id
-        if 'crm_default_user_id' in website._fields and website.crm_default_user_id:
-            lead_vals['user_id'] = website.crm_default_user_id.id
+        # Equipo: el por defecto del sitio o, si no hay, el que tiene asignado
+        # este sitio. Vendedor: el por defecto del sitio o ninguno (sin esto
+        # quedaría el usuario público, que es quien envía el formulario).
+        team = website.crm_default_team_id if 'crm_default_team_id' in website._fields else False
+        if not team:
+            team = env['crm.team'].search([('website_ids', 'in', website.id)], limit=1)
+        user = website.crm_default_user_id if 'crm_default_user_id' in website._fields else False
+        lead_vals['team_id'] = team.id if team else False
+        lead_vals['user_id'] = user.id if user else False
         lead = env['crm.lead'].with_context(mail_create_nosubscribe=True).create(lead_vals)
 
-        attachments = env['ir.attachment']
-        for label, filename, content in files:
-            attachments |= env['ir.attachment'].create({
-                'name': '%s - %s' % (label, filename),
-                'datas': base64.b64encode(content),
-                'res_model': 'crm.lead',
-                'res_id': lead.id,
-            })
+        names = ['%s - %s' % (label, filename) for label, filename, _content in files]
         lead.message_post(
-            body=Markup('Documentos adjuntos a la solicitud de registro B2B:<br/>%s') % Markup('<br/>').join(
-                escape(att.name) for att in attachments) if attachments else 'Solicitud sin documentos adjuntos.',
-            attachment_ids=attachments.ids,
+            body=(Markup('Documentos adjuntos a la solicitud de registro B2B:<br/>%s') % Markup('<br/>').join(
+                escape(name) for name in names)) if names else 'Solicitud sin documentos adjuntos.',
+            attachments=[(name, content) for name, (_l, _f, content) in zip(names, files)],
             message_type='comment',
             subtype_xmlid='mail.mt_note',
         )
