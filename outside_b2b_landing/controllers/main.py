@@ -180,9 +180,9 @@ class OutsideB2BLanding(Website):
                 'new_arrivals': self._b2b_landing_new_arrivals(website),
             })
         response = super().index(**kw)
-        # Con sesión en el B2B: la página de inicio normal, más "Nuestras marcas"
-        # (con enlace al catálogo de cada marca) y "Recién llegados".
-        if website.b2b_login_required and getattr(response, 'qcontext', None) is not None:
+        # B2B con sesión y sitios abiertos (B2C): la página de inicio normal, más
+        # "Nuestras marcas" (con enlace al catálogo de cada marca) y "Recién llegados".
+        if getattr(response, 'qcontext', None) is not None:
             response.qcontext.update({
                 'b2b_home_sections': True,
                 'brands': self._b2b_landing_brands(),
