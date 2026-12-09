@@ -13,6 +13,8 @@
                 <field name="total_qty_system" sum="Total"/>
                 <field name="total_qty_counted" sum="Total"/>
                 <field name="total_qty_difference" sum="Total"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'submitted'" decoration-success="state == 'done'"/>
             </list>
         </field>
     </record>
@@ -22,7 +24,26 @@
         <field name="model">stock.consignment.count</field>
         <field name="arch" type="xml">
             <form create="0">
+                <header>
+                    <button name="action_generate_moves" type="object" string="Generar movimientos"
+                            class="btn-primary" invisible="state != 'submitted'"
+                            confirm="Se generará un presupuesto con lo vendido y devoluciones sin validar de lo contado de más. ¿Continuar?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_sale_order" type="object" class="oe_stat_button"
+                                icon="fa-dollar" invisible="not sale_order_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Presupuesto</span>
+                                <span class="o_stat_value"><field name="sale_order_id" readonly="1"/></span>
+                            </div>
+                        </button>
+                        <button name="action_view_returns" type="object" class="oe_stat_button"
+                                icon="fa-undo" invisible="not return_picking_count">
+                            <field name="return_picking_count" widget="statinfo" string="Devoluciones"/>
+                        </button>
+                    </div>
                     <div class="oe_title">
                         <h1><field name="name"/></h1>
                     </div>
@@ -34,6 +55,7 @@
                         <group>
                             <field name="date"/>
                             <field name="user_id"/>
+                            <field name="source"/>
                         </group>
                     </group>
                     <field name="note" placeholder="Sin comentario del cliente" readonly="1"/>
@@ -64,6 +86,7 @@
                 <field name="partner_id"/>
                 <field name="line_ids" string="Producto" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
                 <group>
+                    <filter name="pending" string="Sin movimientos" domain="[('state', '=', 'submitted')]"/>
                     <filter name="group_location" string="Ubicación" context="{'group_by': 'location_id'}"/>
                 </group>
             </search>

@@ -1,4 +1,5 @@
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 
 class StockLocation(models.Model):
@@ -18,6 +19,8 @@ class StockLocation(models.Model):
         compute='_compute_consignment_last_count')
     consignment_last_count_date = fields.Datetime(
         string='Fecha último conteo', compute='_compute_consignment_last_count')
+    consignment_last_count_state = fields.Selection(
+        related='consignment_last_count_id.state', string='Estado último conteo')
     consignment_count_number = fields.Integer(
         string='N° de conteos', compute='_compute_consignment_last_count')
     consignment_product_count = fields.Integer(
@@ -83,3 +86,11 @@ class StockLocation(models.Model):
                             ('location_dest_id', '=', self.id)]
         action['context'] = {'search_default_done': 1}
         return action
+
+    def action_generate_consignment_moves(self):
+        self.ensure_one()
+        count = self.consignment_last_count_id
+        if not count:
+            raise UserError(self.env._(
+                '%s aún no tiene conteos: no hay movimientos que generar.', self.display_name))
+        return count.action_generate_moves()

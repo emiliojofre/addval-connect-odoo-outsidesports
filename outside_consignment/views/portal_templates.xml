@@ -30,18 +30,26 @@
 
             <p t-if="consignment_data" class="text-muted">
                 En <b>Conteo actual</b> ingresa cuántas unidades de cada producto tienes hoy
-                (usa 0 si ya no te quedan) y envía el conteo.
+                (usa 0 si ya no te quedan) y envía el conteo, o sube un archivo CSV con el conteo.
             </p>
 
             <div t-if="saved_count" class="alert alert-success mt-3" role="status">
                 <i class="fa fa-check-circle me-1"/>
                 Recibimos tu conteo <b t-out="saved_count.name"/> para
                 <b t-out="saved_count.location_id.name"/>. ¡Gracias!
+                <div t-if="csv_summary" class="small mt-1">
+                    <t t-if="csv_summary['zero']"><t t-out="csv_summary['zero']"/> producto(s) que no venían en el archivo se contaron en 0. </t>
+                    <t t-if="csv_summary['added']"><t t-out="csv_summary['added']"/> producto(s) que no estaban en tu consignación se agregaron al conteo.</t>
+                </div>
             </div>
             <div t-if="error" class="alert alert-danger mt-3" role="alert">
                 <i class="fa fa-exclamation-triangle me-1"/>
                 <t t-if="error == 'missing'">Ingresa el conteo actual de todos los productos (usa 0 si ya no te quedan unidades).</t>
+                <t t-elif="error == 'csv'">No pudimos cargar el archivo de <b t-out="error_location.name"/>; no se guardó el conteo:</t>
                 <t t-else="">Esta ubicación no tiene productos en consignación para contar.</t>
+                <ul t-if="error_details" class="mb-0 mt-2">
+                    <li t-foreach="error_details" t-as="detail" t-out="detail"/>
+                </ul>
             </div>
 
             <div t-if="not consignment_data" class="alert alert-info mt-3">
@@ -52,10 +60,7 @@
                 <t t-set="location" t-value="data['location']"/>
                 <t t-set="stock" t-value="data['stock']"/>
                 <t t-set="is_error_location" t-value="error_location and error_location.id == location.id"/>
-                <form t-att-action="'/my/consignment/submit'" method="post"
-                      class="o_consignment_form card mt-4">
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <input type="hidden" name="location_id" t-att-value="location.id"/>
+                <div class="o_consignment_card card mt-4">
                     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <h5 class="mb-0"><i class="fa fa-map-marker me-2"/><t t-out="location.name"/></h5>
                         <small class="text-muted">
@@ -65,6 +70,28 @@
                             <t t-else="">Aún no has ingresado conteos</t>
                         </small>
                     </div>
+                    <form t-att-action="'/my/consignment/upload'" method="post" enctype="multipart/form-data"
+                          class="o_consignment_csv_form border-bottom bg-light px-3 py-3">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="location_id" t-att-value="location.id"/>
+                        <div class="fw-bold mb-1"><i class="fa fa-file-text-o me-1"/>Subir conteo en archivo CSV</div>
+                        <p class="small text-muted mb-2">
+                            Dos columnas: <b>referencia interna</b> y <b>cantidad</b>. Los productos que no vengan
+                            en el archivo se cuentan en 0.
+                            <a t-att-href="'/my/consignment/template/%s' % location.id">Descargar plantilla</a>
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <input type="file" name="csv_file" accept=".csv,text/csv" required="required"
+                                   class="form-control form-control-sm" style="max-width: 360px;"
+                                   t-att-aria-label="'Archivo CSV del conteo de %s' % location.name"/>
+                            <button type="submit" class="btn btn-sm btn-secondary">
+                                <i class="fa fa-upload me-1"/>Subir CSV
+                            </button>
+                        </div>
+                    </form>
+                    <form t-att-action="'/my/consignment/submit'" method="post" class="o_consignment_form">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="location_id" t-att-value="location.id"/>
                     <div class="card-body p-0">
                         <p t-if="not stock" class="m-3 text-muted">No hay productos en esta ubicación.</p>
                         <div t-else="" class="table-responsive">
@@ -111,7 +138,8 @@
                             </button>
                         </div>
                     </div>
-                </form>
+                    </form>
+                </div>
             </t>
         </t>
     </template>
