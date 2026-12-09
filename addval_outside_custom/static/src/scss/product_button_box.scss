@@ -1,0 +1,10 @@
+// Ficha de producto (plantilla y variante): todos los botones inteligentes con
+// el mismo ancho (el de "Comprado"). Se reconoce el formulario por la casilla
+// "Compras" (purchase_ok), que solo está en el producto. El "Más" queda igual.
+@include media-breakpoint-up(lg) {
+    .o_form_view:has(.o_field_widget[name="purchase_ok"]) .o-form-buttonbox > button.oe_stat_button {
+        flex: 0 0 160px;
+        width: 160px;
+        max-width: 160px;
+    }
+}
