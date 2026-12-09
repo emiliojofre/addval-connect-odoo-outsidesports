@@ -134,6 +134,10 @@ class StockConsignmentCount(models.Model):
                     available, product.uom_id)))
         return order, result
 
+    @staticmethod
+    def _fmt_qty(qty):
+        return f'{qty:g}'
+
     def _consignment_check(self):
         """Valida el conteo antes de generar movimientos. Devuelve
         (to_sell, return_plan) o lanza UserError con todos los problemas.
@@ -181,7 +185,7 @@ class StockConsignmentCount(models.Model):
                     '%(product)s: el cliente contó %(qty)s unidades más que el stock en Odoo, '
                     'pero no hay ninguna venta de consignación de este producto desde %(location)s '
                     'para devolver.',
-                    product=product.display_name, qty=qty_needed,
+                    product=product.display_name, qty=self._fmt_qty(qty_needed),
                     location=location.display_name))
                 continue
             available = sum(qty for _move, qty in moves)
@@ -190,8 +194,8 @@ class StockConsignmentCount(models.Model):
                 errors.append(self.env._(
                     '%(product)s: hay que devolver %(needed)s unidades, pero la última venta '
                     'de consignación (%(order)s) solo tiene %(available)s por devolver.',
-                    product=product.display_name, needed=qty_needed,
-                    order=order.name, available=available))
+                    product=product.display_name, needed=self._fmt_qty(qty_needed),
+                    order=order.name, available=self._fmt_qty(available)))
                 continue
             for move, qty in moves:
                 if float_compare(qty_needed, 0, precision_rounding=product.uom_id.rounding) <= 0:
