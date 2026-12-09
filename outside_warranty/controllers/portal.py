@@ -203,8 +203,9 @@ class WarrantyPhotos(http.Controller):
             raise request.not_found()
         return claim
 
+    # Sin website=True: así el login obligatorio del sitio B2B no redirige al fabricante.
     @http.route(['/garantias/fotos/<int:claim_id>/<string:token>'], type='http',
-                auth='public', website=True, sitemap=False)
+                auth='public', sitemap=False)
     def warranty_photos(self, claim_id, token, **kw):
         claim = self._claim_from_token(claim_id, token)
         return request.render('outside_warranty.warranty_photos_page', {
