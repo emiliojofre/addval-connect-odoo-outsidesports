@@ -4,3 +4,10 @@
     font-size: 1rem;
     font-weight: 500;
 }
+
+// Ficha de producto (B2B y B2C): con la proporción 1:1 de la galería, Odoo
+// recorta la foto para llenar el cuadro (object-fit: cover) y se ve con zoom.
+// Se muestra la foto completa dentro del cuadro.
+#wrapwrap #o-carousel-product .carousel-inner img {
+    object-fit: contain;
+}
