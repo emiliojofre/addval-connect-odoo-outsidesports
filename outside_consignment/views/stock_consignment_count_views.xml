@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_stock_consignment_count_list" model="ir.ui.view">
+        <field name="name">stock.consignment.count.list</field>
+        <field name="model">stock.consignment.count</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="location_id"/>
+                <field name="partner_id"/>
+                <field name="user_id" optional="show"/>
+                <field name="total_qty_system" sum="Total"/>
+                <field name="total_qty_counted" sum="Total"/>
+                <field name="total_qty_difference" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_stock_consignment_count_form" model="ir.ui.view">
+        <field name="name">stock.consignment.count.form</field>
+        <field name="model">stock.consignment.count</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="location_id" readonly="1"/>
+                            <field name="partner_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="date"/>
+                            <field name="user_id"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Sin comentario del cliente" readonly="1"/>
+                    <field name="line_ids" readonly="1">
+                        <list>
+                            <field name="product_id"/>
+                            <field name="qty_system" sum="Total"/>
+                            <field name="qty_counted" sum="Total"/>
+                            <field name="qty_difference" sum="Total"
+                                   decoration-warning="qty_difference &gt; 0"
+                                   decoration-danger="qty_difference &lt; 0"/>
+                            <field name="product_uom_id" string="Unidad" optional="hide"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_stock_consignment_count_search" model="ir.ui.view">
+        <field name="name">stock.consignment.count.search</field>
+        <field name="model">stock.consignment.count</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="location_id"/>
+                <field name="partner_id"/>
+                <field name="line_ids" string="Producto" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
+                <group>
+                    <filter name="group_location" string="Ubicación" context="{'group_by': 'location_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_stock_consignment_count" model="ir.actions.act_window">
+        <field name="name">Conteos de consignación</field>
+        <field name="res_model">stock.consignment.count</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aún no hay conteos</p>
+            <p>Los clientes ingresan sus conteos desde el portal B2B: Mi cuenta &gt; Gestión de consignación.</p>
+        </field>
+    </record>
+
+    <record id="view_stock_consignment_report_list" model="ir.ui.view">
+        <field name="name">stock.consignment.report.list</field>
+        <field name="model">stock.consignment.report</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="location_id" optional="hide"/>
+                <field name="product_id"/>
+                <field name="qty_stock" sum="Total"/>
+                <field name="in_last_count" column_invisible="1"/>
+                <field name="qty_counted" sum="Total" invisible="not in_last_count"/>
+                <field name="qty_system_at_count" sum="Total" optional="hide" invisible="not in_last_count"/>
+                <field name="qty_difference" sum="Total" optional="show" invisible="not in_last_count"
+                       decoration-warning="qty_difference &gt; 0" decoration-danger="qty_difference &lt; 0"/>
+                <field name="product_uom_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+</odoo>

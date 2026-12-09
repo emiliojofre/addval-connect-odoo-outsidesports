@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tarjeta en Mi cuenta: solo para clientes con ubicación de consignación. -->
+    <template id="portal_my_home_consignment" name="Gestión de consignación en Mi cuenta"
+              inherit_id="portal.portal_my_home" priority="90">
+        <xpath expr="//div[@id='portal_common_category']" position="inside">
+            <t t-if="consignment_location_count" t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/outside_consignment/static/src/img/consignment.svg'"/>
+                <t t-set="title">Gestión de consignación</t>
+                <t t-set="text">Revisa tus productos en consignación e ingresa el conteo actual</t>
+                <t t-set="url" t-value="'/my/consignment'"/>
+                <t t-set="config_card" t-value="True"/>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="portal_breadcrumbs_consignment" name="Breadcrumb consignación"
+              inherit_id="portal.portal_breadcrumbs">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'consignment'" class="breadcrumb-item">Gestión de consignación</li>
+        </xpath>
+    </template>
+
+    <template id="portal_my_consignment" name="Gestión de consignación">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">Gestión de consignación</t>
+            </t>
+
+            <p t-if="consignment_data" class="text-muted">
+                En <b>Conteo actual</b> ingresa cuántas unidades de cada producto tienes hoy
+                (usa 0 si ya no te quedan) y envía el conteo.
+            </p>
+
+            <div t-if="saved_count" class="alert alert-success mt-3" role="status">
+                <i class="fa fa-check-circle me-1"/>
+                Recibimos tu conteo <b t-out="saved_count.name"/> para
+                <b t-out="saved_count.location_id.name"/>. ¡Gracias!
+            </div>
+            <div t-if="error" class="alert alert-danger mt-3" role="alert">
+                <i class="fa fa-exclamation-triangle me-1"/>
+                <t t-if="error == 'missing'">Ingresa el conteo actual de todos los productos (usa 0 si ya no te quedan unidades).</t>
+                <t t-else="">Esta ubicación no tiene productos en consignación para contar.</t>
+            </div>
+
+            <div t-if="not consignment_data" class="alert alert-info mt-3">
+                No tienes productos en consignación asignados.
+            </div>
+
+            <t t-foreach="consignment_data" t-as="data">
+                <t t-set="location" t-value="data['location']"/>
+                <t t-set="stock" t-value="data['stock']"/>
+                <t t-set="is_error_location" t-value="error_location and error_location.id == location.id"/>
+                <form t-att-action="'/my/consignment/submit'" method="post"
+                      class="o_consignment_form card mt-4">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="location_id" t-att-value="location.id"/>
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <h5 class="mb-0"><i class="fa fa-map-marker me-2"/><t t-out="location.name"/></h5>
+                        <small class="text-muted">
+                            <t t-if="data['last_count']">
+                                Último conteo: <span t-field="data['last_count'].date" t-options="{'widget': 'date'}"/>
+                            </t>
+                            <t t-else="">Aún no has ingresado conteos</t>
+                        </small>
+                    </div>
+                    <div class="card-body p-0">
+                        <p t-if="not stock" class="m-3 text-muted">No hay productos en esta ubicación.</p>
+                        <div t-else="" class="table-responsive">
+                            <table class="table table-sm table-striped align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-3">Código</th>
+                                        <th>Producto</th>
+                                        <th class="text-end">En consignación</th>
+                                        <th class="text-center pe-3" style="width: 160px;">Conteo actual</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="stock.items()" t-as="item">
+                                        <t t-set="product" t-value="item[0]"/>
+                                        <t t-set="qty" t-value="item[1]"/>
+                                        <t t-set="field_name" t-value="'qty_%s' % product.id"/>
+                                        <td class="ps-3 text-nowrap" t-out="product.default_code or ''"/>
+                                        <td>
+                                            <t t-out="product.name"/>
+                                            <small t-if="product.product_template_variant_value_ids" class="text-muted d-block"
+                                                   t-out="', '.join(product.product_template_variant_value_ids.mapped('name'))"/>
+                                        </td>
+                                        <td class="text-end" t-out="int(qty) if qty == int(qty) else qty"/>
+                                        <td class="pe-3">
+                                            <input type="number" min="0" step="any" inputmode="decimal" required="required"
+                                                   class="form-control form-control-sm text-center"
+                                                   t-att-name="field_name"
+                                                   t-att-value="posted.get(field_name) if is_error_location else None"
+                                                   t-att-aria-label="'Conteo actual de %s' % product.display_name"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div t-if="stock" class="card-footer">
+                        <label class="form-label small text-muted" t-att-for="'note_%s' % location.id">Comentario (opcional)</label>
+                        <textarea class="form-control mb-3" rows="2" name="note" t-att-id="'note_%s' % location.id"
+                                  t-out="posted.get('note') if is_error_location else ''"/>
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa fa-paper-plane me-1"/>Enviar conteo
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </t>
+        </t>
+    </template>
+</odoo>
