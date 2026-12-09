@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_warranty_claim_search" model="ir.ui.view">
+        <field name="name">outside.warranty.claim.search</field>
+        <field name="model">outside.warranty.claim</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Caso / SKU / Serie / Ref. cliente"
+                       filter_domain="['|', '|', '|', ('name', 'ilike', self), ('sku', 'ilike', self), ('serial_number', 'ilike', self), ('customer_ref', 'ilike', self)]"/>
+                <field name="commercial_partner_id"/>
+                <field name="brand_id"/>
+                <field name="product_id"/>
+                <field name="date"/>
+                <field name="user_id"/>
+                <separator/>
+                <filter name="open" string="Abiertos" domain="[('state', 'in', ('new', 'analysis', 'approved'))]"/>
+                <filter name="approved_done" string="Aprobados y resueltos" domain="[('state', 'in', ('approved', 'done'))]"/>
+                <filter name="rejected" string="Rechazados" domain="[('state', '=', 'rejected')]"/>
+                <separator/>
+                <filter name="shipment" string="Exige envío del producto" domain="[('product_shipment_required', '=', True)]"/>
+                <separator/>
+                <filter name="filter_date" string="Fecha de ingreso" date="date"/>
+                <group>
+                    <filter name="group_partner" string="Cliente" context="{'group_by': 'commercial_partner_id'}"/>
+                    <filter name="group_brand" string="Marca" context="{'group_by': 'brand_id'}"/>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_resolution" string="Resolución" context="{'group_by': 'resolution'}"/>
+                    <filter name="group_month" string="Mes de ingreso" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_warranty_claim_list" model="ir.ui.view">
+        <field name="name">outside.warranty.claim.list</field>
+        <field name="model">outside.warranty.claim</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="commercial_partner_id"/>
+                <field name="partner_id" optional="hide"/>
+                <field name="brand_id"/>
+                <field name="sku"/>
+                <field name="product_id" optional="show"/>
+                <field name="serial_number"/>
+                <field name="customer_ref" optional="show"/>
+                <field name="resolution" optional="show"/>
+                <field name="user_id" optional="hide" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge"
+                       decoration-info="state in ('new', 'analysis')"
+                       decoration-success="state in ('approved', 'done')"
+                       decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Reporte para fabricantes: lista con el link a las fotografías de cada caso. -->
+    <record id="view_warranty_claim_report_list" model="ir.ui.view">
+        <field name="name">outside.warranty.claim.report.list</field>
+        <field name="model">outside.warranty.claim</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <list create="0" export_xlsx="1">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="commercial_partner_id"/>
+                <field name="brand_id"/>
+                <field name="sku"/>
+                <field name="product_id" optional="show"/>
+                <field name="serial_number"/>
+                <field name="customer_ref" optional="show"/>
+                <field name="description" optional="show"/>
+                <field name="resolution" optional="show"/>
+                <field name="invoice_id" optional="hide"/>
+                <field name="state" widget="badge" optional="show"
+                       decoration-info="state in ('new', 'analysis')"
+                       decoration-success="state in ('approved', 'done')"
+                       decoration-danger="state == 'rejected'"/>
+                <field name="photo_count" optional="hide"/>
+                <field name="photos_url" widget="url" string="Fotografías" text="Ver fotos"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_warranty_claim_kanban" model="ir.ui.view">
+        <field name="name">outside.warranty.claim.kanban</field>
+        <field name="model">outside.warranty.claim</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="0" group_create="0" group_delete="0"
+                    group_edit="0" records_draggable="0">
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="date"/>
+                        </div>
+                        <field name="commercial_partner_id"/>
+                        <div class="text-muted">
+                            <field name="brand_id"/> · <field name="sku"/>
+                        </div>
+                        <div class="small">Serie: <field name="serial_number"/></div>
+                        <footer class="pt-1">
+                            <field name="resolution" class="badge text-bg-light" invisible="not resolution"/>
+                            <span t-if="record.product_shipment_required.raw_value" class="badge text-bg-warning ms-1">
+                                <i class="fa fa-truck me-1"/>Envío
+                            </span>
+                            <field name="product_shipment_required" invisible="1"/>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_warranty_claim_form" model="ir.ui.view">
+        <field name="name">outside.warranty.claim.form</field>
+        <field name="model">outside.warranty.claim</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start_analysis" type="object" string="Pasar a análisis"
+                            class="btn-primary" invisible="state != 'new'"/>
+                    <button name="action_approve" type="object" string="Aprobar"
+                            class="btn-primary" invisible="state != 'analysis'"
+                            confirm="Se enviará al cliente un correo con la aprobación y la resolución indicada. ¿Continuar?"/>
+                    <button name="action_reject" type="object" string="Rechazar"
+                            invisible="state not in ('new', 'analysis')"
+                            confirm="Se enviará al cliente un correo con el rechazo y el motivo indicado. ¿Continuar?"/>
+                    <button name="action_done" type="object" string="Marcar como resuelto"
+                            class="btn-primary" invisible="state != 'approved'"
+                            confirm="Se enviará al cliente un correo indicando que el caso quedó resuelto. ¿Continuar?"/>
+                    <button name="action_request_product" type="object" string="Solicitar envío del producto"
+                            invisible="state not in ('new', 'analysis') or product_shipment_required"
+                            confirm="Se enviará al cliente un correo pidiendo que envíe el producto. ¿Continuar?"/>
+                    <button name="action_product_received" type="object" string="Producto recibido"
+                            invisible="not product_shipment_required or product_received_date"/>
+                    <button name="action_back_to_analysis" type="object" string="Volver a análisis"
+                            invisible="state not in ('approved', 'rejected')"
+                            confirm="El cliente recibirá un correo indicando que el caso volvió a análisis. ¿Continuar?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,analysis,approved,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_photos" type="object" class="oe_stat_button" icon="fa-camera">
+                            <field name="photo_count" widget="statinfo" string="Fotos (link)"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Cliente">
+                            <field name="partner_id"/>
+                            <field name="commercial_partner_id"/>
+                            <field name="customer_ref"/>
+                            <field name="date"/>
+                        </group>
+                        <group string="Producto">
+                            <field name="brand_id" options="{'no_create': True}"/>
+                            <field name="sku"/>
+                            <field name="product_name"/>
+                            <field name="product_id"/>
+                            <field name="serial_number"/>
+                        </group>
+                    </group>
+                    <group string="Presunto defecto">
+                        <field name="description" nolabel="1" colspan="2"/>
+                    </group>
+                    <notebook>
+                        <page string="Fotografías" name="photos">
+                            <field name="photo_ids" mode="kanban">
+                                <kanban>
+                                    <field name="kind"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <field name="image" widget="image" options="{'preview_image': 'image_256', 'zoom': true}" class="text-center"/>
+                                            <field name="kind" class="small text-muted"/>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                                <form>
+                                    <group>
+                                        <field name="kind"/>
+                                        <field name="image" widget="image"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Análisis y resolución" name="resolution">
+                            <group>
+                                <group>
+                                    <field name="user_id"/>
+                                    <field name="invoice_id" options="{'no_create': True}"/>
+                                    <field name="product_shipment_required"/>
+                                    <field name="product_received_date" invisible="not product_shipment_required"/>
+                                </group>
+                                <group>
+                                    <field name="resolution" required="state in ('approved', 'done')"/>
+                                    <field name="resolution_note" placeholder="Se incluye en el correo de aprobación y de cierre"/>
+                                    <field name="rejection_reason" required="state == 'rejected'"
+                                           placeholder="Obligatorio para rechazar: lo recibe el cliente"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Link para el fabricante" name="manufacturer" groups="base.group_user">
+                            <group>
+                                <field name="photos_url" widget="url" readonly="1"/>
+                            </group>
+                            <button name="action_regenerate_photo_token" type="object" string="Generar un link nuevo"
+                                    class="btn-secondary"
+                                    confirm="El link anterior dejará de funcionar. ¿Continuar?"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_warranty_claim" model="ir.actions.act_window">
+        <field name="name">Garantías</field>
+        <field name="res_model">outside.warranty.claim</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aún no hay solicitudes de garantía</p>
+            <p>Los clientes B2B las ingresan desde Mi cuenta &gt; Garantías.</p>
+        </field>
+    </record>
+
+    <record id="action_warranty_claim_report" model="ir.actions.act_window">
+        <field name="name">Reporte para fabricantes</field>
+        <field name="res_model">outside.warranty.claim</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_warranty_claim_report_list"/>
+        <field name="context">{'search_default_approved_done': 1, 'search_default_group_brand': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No hay casos con esos filtros</p>
+            <p>Filtra por cliente, marca y fecha, selecciona los casos y usa Acciones &gt; Exportar con la plantilla "Reporte para fabricante".</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_warranty_root" name="Garantías" parent="sale.sale_menu_root" sequence="25"/>
+    <menuitem id="menu_warranty_claim" name="Solicitudes" parent="menu_warranty_root"
+              action="action_warranty_claim" sequence="10"/>
+    <menuitem id="menu_warranty_claim_report" name="Reporte para fabricantes" parent="menu_warranty_root"
+              action="action_warranty_claim_report" sequence="20"/>
+</odoo>
