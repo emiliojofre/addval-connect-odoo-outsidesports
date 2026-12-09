@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Un correo por estado. El cuerpo se arma con el mismo bloque de datos del caso. -->
+
+    <record id="mail_template_claim_new" model="mail.template">
+        <field name="name">Garantía: solicitud ingresada</field>
+        <field name="model_id" ref="model_outside_warranty_claim"/>
+        <field name="subject">Garantía {{ object.name }}: recibimos tu solicitud</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_layout_xmlid">mail.mail_notification_light</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div>
+    <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
+    <p>Recibimos tu solicitud de garantía <strong t-out="object.name"/>. Nuestro equipo la revisará y te avisaremos por este medio cada vez que cambie su estado.</p>
+    <ul>
+        <li>Marca: <t t-out="object.brand_id.name or ''"/></li>
+        <li>SKU: <t t-out="object.sku or ''"/></li>
+        <li>N° de serie: <t t-out="object.serial_number or ''"/></li>
+        <li t-if="object.customer_ref">Tu referencia: <t t-out="object.customer_ref"/></li>
+    </ul>
+    <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_claim_analysis" model="mail.template">
+        <field name="name">Garantía: en análisis</field>
+        <field name="model_id" ref="model_outside_warranty_claim"/>
+        <field name="subject">Garantía {{ object.name }}: en análisis</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_layout_xmlid">mail.mail_notification_light</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div>
+    <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
+    <p>Tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>, N° de serie <t t-out="object.serial_number or ''"/>) está <strong>en análisis</strong>. Te avisaremos apenas tengamos una respuesta.</p>
+    <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_claim_approved" model="mail.template">
+        <field name="name">Garantía: aprobada</field>
+        <field name="model_id" ref="model_outside_warranty_claim"/>
+        <field name="subject">Garantía {{ object.name }}: aprobada</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_layout_xmlid">mail.mail_notification_light</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div>
+    <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
+    <p>Tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>, N° de serie <t t-out="object.serial_number or ''"/>) fue <strong>aprobada</strong>.</p>
+    <p>Resolución: <strong t-out="object.resolution_label or ''"/></p>
+    <p t-if="object.resolution_note" t-out="object.resolution_note"/>
+    <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_claim_rejected" model="mail.template">
+        <field name="name">Garantía: rechazada</field>
+        <field name="model_id" ref="model_outside_warranty_claim"/>
+        <field name="subject">Garantía {{ object.name }}: rechazada</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_layout_xmlid">mail.mail_notification_light</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div>
+    <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
+    <p>Revisamos tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>, N° de serie <t t-out="object.serial_number or ''"/>) y lamentablemente fue <strong>rechazada</strong>.</p>
+    <p>Motivo: <t t-out="object.rejection_reason or ''"/></p>
+    <p>Si tienes dudas, responde este correo.</p>
+    <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_claim_done" model="mail.template">
+        <field name="name">Garantía: resuelta</field>
+        <field name="model_id" ref="model_outside_warranty_claim"/>
+        <field name="subject">Garantía {{ object.name }}: resuelta</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_layout_xmlid">mail.mail_notification_light</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div>
+    <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
+    <p>Tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>, N° de serie <t t-out="object.serial_number or ''"/>) quedó <strong>resuelta</strong>.</p>
+    <p>Resolución: <strong t-out="object.resolution_label or ''"/></p>
+    <p t-if="object.resolution_note" t-out="object.resolution_note"/>
+    <p>¡Gracias por tu paciencia!</p>
+    <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_claim_product_request" model="mail.template">
+        <field name="name">Garantía: solicitud de envío del producto</field>
+        <field name="model_id" ref="model_outside_warranty_claim"/>
+        <field name="subject">Garantía {{ object.name }}: necesitamos revisar el producto</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="email_layout_xmlid">mail.mail_notification_light</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div>
+    <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
+    <p>Para continuar con el análisis de tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>, N° de serie <t t-out="object.serial_number or ''"/>) necesitamos revisar el producto físicamente.</p>
+    <p>Por favor envíalo a nuestra bodega indicando el número de caso <strong t-out="object.name"/>. Responde este correo si necesitas coordinar el envío.</p>
+    <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
+</div>
+        </field>
+    </record>
+</odoo>

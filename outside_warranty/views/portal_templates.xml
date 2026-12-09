@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tarjeta en Mi cuenta: solo en sitios con garantías activas (B2B). -->
+    <template id="portal_my_home_warranty" name="Garantías en Mi cuenta"
+              inherit_id="portal.portal_my_home" priority="91">
+        <xpath expr="//div[@id='portal_common_category']" position="inside">
+            <t t-if="warranty_enabled" t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/outside_warranty/static/src/img/warranty.svg'"/>
+                <t t-set="title">Garantías</t>
+                <t t-set="text">Ingresa solicitudes de garantía y revisa su estado</t>
+                <t t-set="url" t-value="'/my/warranty'"/>
+                <t t-set="config_card" t-value="True"/>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="portal_breadcrumbs_warranty" name="Breadcrumb garantías"
+              inherit_id="portal.portal_breadcrumbs">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'warranty'" class="breadcrumb-item">Garantías</li>
+            <li t-if="page_name in ('warranty_new', 'warranty_detail')" class="breadcrumb-item">
+                <a href="/my/warranty">Garantías</a>
+            </li>
+            <li t-if="page_name == 'warranty_new'" class="breadcrumb-item">Nueva solicitud</li>
+            <li t-if="page_name == 'warranty_detail'" class="breadcrumb-item" t-out="claim.name"/>
+        </xpath>
+    </template>
+
+    <template id="warranty_state_badge" name="Estado de garantía">
+        <span t-attf-class="badge rounded-pill #{
+            'text-bg-info' if claim.state in ('new', 'analysis') else
+            'text-bg-danger' if claim.state == 'rejected' else 'text-bg-success'}">
+            <span t-field="claim.state"/>
+        </span>
+    </template>
+
+    <template id="portal_my_warranty" name="Mis garantías">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">Garantías</t>
+            </t>
+
+            <div t-if="created" class="alert alert-success mt-3" role="status">
+                <i class="fa fa-check-circle me-1"/>
+                Recibimos tu solicitud <b t-out="created"/>. Te enviamos un correo de confirmación
+                y te avisaremos cada vez que cambie su estado.
+            </div>
+
+            <div class="d-flex justify-content-end my-3">
+                <a href="/my/warranty/new" class="btn btn-primary">
+                    <i class="fa fa-plus me-1"/>Nueva solicitud de garantía
+                </a>
+            </div>
+
+            <div t-if="not claims" class="alert alert-info">
+                Aún no has ingresado solicitudes de garantía.
+            </div>
+            <t t-else="" t-call="portal.portal_table">
+                <thead>
+                    <tr>
+                        <th>N° de caso</th>
+                        <th>Fecha</th>
+                        <th>Marca</th>
+                        <th>SKU</th>
+                        <th class="d-none d-md-table-cell">N° de serie</th>
+                        <th class="d-none d-md-table-cell">Tu referencia</th>
+                        <th class="text-end">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="claims" t-as="claim">
+                        <td><a t-att-href="claim.access_url" t-out="claim.name"/></td>
+                        <td><span t-field="claim.date"/></td>
+                        <td t-out="claim.brand_id.name"/>
+                        <td t-out="claim.sku"/>
+                        <td class="d-none d-md-table-cell" t-out="claim.serial_number"/>
+                        <td class="d-none d-md-table-cell" t-out="claim.customer_ref or ''"/>
+                        <td class="text-end"><t t-call="outside_warranty.warranty_state_badge"/></td>
+                    </tr>
+                </tbody>
+            </t>
+        </t>
+    </template>
+
+    <template id="portal_warranty_new" name="Nueva solicitud de garantía">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">Nueva solicitud de garantía</t>
+            </t>
+
+            <div t-if="error" class="alert alert-danger mt-3" role="alert">
+                <i class="fa fa-exclamation-triangle me-1"/>No pudimos ingresar la solicitud:
+                <ul class="mb-0 mt-2">
+                    <li t-foreach="error" t-as="message" t-out="message"/>
+                </ul>
+                <div class="small mt-1">Por seguridad, vuelve a adjuntar las fotografías.</div>
+            </div>
+
+            <form action="/my/warranty/submit" method="post" enctype="multipart/form-data"
+                  class="card mt-3 o_warranty_form">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold" for="warranty_brand">Marca *</label>
+                            <select id="warranty_brand" name="brand_id" class="form-select" required="required">
+                                <option value="">Selecciona la marca…</option>
+                                <option t-foreach="brands" t-as="brand" t-att-value="brand.id"
+                                        t-att-selected="str(brand.id) == posted.get('brand_id')"
+                                        t-out="brand.name"/>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold" for="warranty_sku">SKU *</label>
+                            <input id="warranty_sku" type="text" name="sku" class="form-control" required="required"
+                                   maxlength="64" t-att-value="posted.get('sku')"/>
+                            <div class="form-text">Código del producto, aunque esté discontinuado.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="warranty_product_name">Nombre del producto</label>
+                            <input id="warranty_product_name" type="text" name="product_name" class="form-control"
+                                   maxlength="200" t-att-value="posted.get('product_name')"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold" for="warranty_serial">Número de serie *</label>
+                            <input id="warranty_serial" type="text" name="serial_number" class="form-control"
+                                   required="required" maxlength="128" t-att-value="posted.get('serial_number')"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="warranty_customer_ref">Tu referencia interna</label>
+                            <input id="warranty_customer_ref" type="text" name="customer_ref" class="form-control"
+                                   maxlength="64" t-att-value="posted.get('customer_ref')"/>
+                            <div class="form-text">Por ejemplo, tu número de orden de servicio.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold" for="warranty_description">Descripción del presunto defecto *</label>
+                            <textarea id="warranty_description" name="description" rows="4" class="form-control"
+                                      required="required" t-out="posted.get('description') or ''"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold" for="warranty_defect_photos">Fotografías del defecto *</label>
+                            <input id="warranty_defect_photos" type="file" name="defect_photos" multiple="multiple"
+                                   accept="image/jpeg,image/png,image/webp" class="form-control" required="required"/>
+                            <div class="form-text">Hasta <t t-out="max_defect_photos"/> fotos (JPG, PNG o WEBP, máx. 15 MB cada una).</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold" for="warranty_serial_photo">Fotografía del número de serie *</label>
+                            <input id="warranty_serial_photo" type="file" name="serial_photo"
+                                   accept="image/jpeg,image/png,image/webp" class="form-control" required="required"/>
+                            <div class="form-text">Que el número se lea con claridad.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer d-flex justify-content-between">
+                    <a href="/my/warranty" class="btn btn-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa fa-paper-plane me-1"/>Enviar solicitud
+                    </button>
+                </div>
+            </form>
+        </t>
+    </template>
+
+    <template id="portal_warranty_detail" name="Detalle de garantía">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">Garantía <t t-out="claim.name"/></t>
+            </t>
+
+            <div class="card mt-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Caso <t t-out="claim.name"/></h5>
+                    <t t-call="outside_warranty.warranty_state_badge"/>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <dl class="row mb-0">
+                                <dt class="col-5">Fecha de ingreso</dt><dd class="col-7"><span t-field="claim.date"/></dd>
+                                <dt class="col-5">Marca</dt><dd class="col-7" t-out="claim.brand_id.name"/>
+                                <dt class="col-5">SKU</dt><dd class="col-7" t-out="claim.sku"/>
+                                <t t-if="claim.product_name">
+                                    <dt class="col-5">Producto</dt><dd class="col-7" t-out="claim.product_name"/>
+                                </t>
+                                <dt class="col-5">N° de serie</dt><dd class="col-7" t-out="claim.serial_number"/>
+                                <t t-if="claim.customer_ref">
+                                    <dt class="col-5">Tu referencia</dt><dd class="col-7" t-out="claim.customer_ref"/>
+                                </t>
+                                <dt class="col-5">Ingresada por</dt><dd class="col-7" t-out="claim.partner_id.name"/>
+                            </dl>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="fw-bold">Descripción del presunto defecto</div>
+                            <p class="text-break" style="white-space: pre-line;" t-out="claim.description"/>
+                        </div>
+                    </div>
+
+                    <div t-if="claim.product_shipment_required and not claim.product_received_date"
+                         class="alert alert-warning mt-3 mb-0">
+                        <i class="fa fa-truck me-1"/>Para continuar el análisis necesitamos revisar el producto:
+                        envíalo a nuestra bodega indicando el caso <b t-out="claim.name"/>.
+                    </div>
+                    <div t-if="claim.state in ('approved', 'done')" class="alert alert-success mt-3 mb-0">
+                        <b>Resolución:</b> <span t-field="claim.resolution"/>
+                        <div t-if="claim.resolution_note" style="white-space: pre-line;" t-out="claim.resolution_note"/>
+                    </div>
+                    <div t-if="claim.state == 'rejected'" class="alert alert-danger mt-3 mb-0">
+                        <b>Motivo del rechazo:</b>
+                        <div style="white-space: pre-line;" t-out="claim.rejection_reason"/>
+                    </div>
+
+                    <h6 class="mt-4">Fotografías</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a t-foreach="claim.photo_ids" t-as="photo" target="_blank"
+                           t-att-href="'/my/warranty/photo/%s' % photo.id" class="text-center text-decoration-none">
+                            <img t-att-src="'/my/warranty/photo/%s?size=small' % photo.id" class="img-thumbnail"
+                                 style="width: 140px; height: 140px; object-fit: cover;"
+                                 alt="Fotografía del caso"/>
+                            <div class="small text-muted"><span t-field="photo.kind"/></div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-muted small mt-3">
+                Te avisaremos por correo cada vez que cambie el estado de este caso. Si tienes dudas,
+                responde cualquiera de esos correos.
+            </p>
+        </t>
+    </template>
+</odoo>

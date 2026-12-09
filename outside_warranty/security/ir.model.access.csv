@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_outside_warranty_claim_user,outside.warranty.claim user,model_outside_warranty_claim,base.group_user,1,1,1,0
+access_outside_warranty_claim_manager,outside.warranty.claim manager,model_outside_warranty_claim,sales_team.group_sale_manager,1,1,1,1
+access_outside_warranty_photo_user,outside.warranty.photo user,model_outside_warranty_photo,base.group_user,1,1,1,1

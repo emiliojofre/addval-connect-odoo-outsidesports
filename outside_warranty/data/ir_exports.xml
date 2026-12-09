@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Plantilla de exportación (Acciones > Exportar) para enviar a los fabricantes. -->
+    <record id="export_warranty_manufacturer" model="ir.exports">
+        <field name="name">Reporte para fabricante</field>
+        <field name="resource">outside.warranty.claim</field>
+        <field name="export_fields" eval="[
+            Command.create({'name': 'name'}),
+            Command.create({'name': 'date'}),
+            Command.create({'name': 'commercial_partner_id'}),
+            Command.create({'name': 'brand_id'}),
+            Command.create({'name': 'sku'}),
+            Command.create({'name': 'product_id'}),
+            Command.create({'name': 'serial_number'}),
+            Command.create({'name': 'customer_ref'}),
+            Command.create({'name': 'description'}),
+            Command.create({'name': 'state'}),
+            Command.create({'name': 'resolution'}),
+            Command.create({'name': 'invoice_id'}),
+            Command.create({'name': 'photos_url'}),
+        ]"/>
+    </record>
+</odoo>

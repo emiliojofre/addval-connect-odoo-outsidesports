@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Página pública (link con token) con las fotografías del caso, para el fabricante. -->
+    <template id="warranty_photos_page" name="Fotografías de garantía">
+        <t t-call="web.frontend_layout">
+            <t t-set="no_header" t-value="True"/>
+            <t t-set="no_footer" t-value="True"/>
+            <t t-set="title" t-value="'Warranty claim %s' % claim.name"/>
+            <t t-set="base" t-value="'/garantias/fotos/%s/%s' % (claim.id, token)"/>
+            <div class="container py-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h1 class="h3 mb-0">Garantía / Warranty claim <t t-out="claim.name"/></h1>
+                    <a t-att-href="base + '/zip'" class="btn btn-primary">
+                        <i class="fa fa-download me-1"/>Descargar todo / Download all (ZIP)
+                    </a>
+                </div>
+                <table class="table table-sm w-auto">
+                    <tbody>
+                        <tr><th>Fecha / Date</th><td><span t-field="claim.date"/></td></tr>
+                        <tr><th>Marca / Brand</th><td t-out="claim.brand_id.name"/></tr>
+                        <tr><th>SKU</th><td t-out="claim.sku"/></tr>
+                        <tr t-if="claim.product_id or claim.product_name">
+                            <th>Producto / Product</th>
+                            <td t-out="claim.product_id.name or claim.product_name"/>
+                        </tr>
+                        <tr><th>N° de serie / Serial number</th><td t-out="claim.serial_number"/></tr>
+                        <tr>
+                            <th>Defecto / Defect</th>
+                            <td style="white-space: pre-line;" t-out="claim.description"/>
+                        </tr>
+                    </tbody>
+                </table>
+                <t t-foreach="[('defect', 'Defecto / Defect'), ('serial', 'Número de serie / Serial number')]" t-as="group">
+                    <t t-set="photos" t-value="claim.photo_ids.filtered(lambda p: p.kind == group[0])"/>
+                    <t t-if="photos">
+                        <h2 class="h5 mt-4" t-out="group[1]"/>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div t-foreach="photos" t-as="photo" class="text-center">
+                                <a t-att-href="'%s/%s' % (base, photo.id)" target="_blank">
+                                    <img t-att-src="'%s/%s?size=small' % (base, photo.id)" class="img-thumbnail"
+                                         style="width: 220px; height: 220px; object-fit: cover;" alt="Foto"/>
+                                </a>
+                                <div>
+                                    <a class="small" t-att-href="'%s/%s?download=1' % (base, photo.id)">
+                                        <i class="fa fa-download me-1"/>Descargar / Download
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </t>
+            </div>
+        </t>
+    </template>
+</odoo>
