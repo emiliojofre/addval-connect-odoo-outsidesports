@@ -28,6 +28,52 @@
         </xpath>
     </template>
 
+    <!-- Factura chilena: mismas columnas que la nota de venta.
+         SKU 13, Descripción 56, Cant. 9, Precio 11, Total 11 (%). -->
+    <template id="l10n_cl_report_invoice_document_inherit" inherit_id="l10n_cl.report_invoice_document" priority="60">
+        <xpath expr="//th[@name='th_sku']" position="attributes">
+            <attribute name="style">width: 13%;</attribute>
+        </xpath>
+        <xpath expr="//th[@name='th_description']" position="attributes">
+            <attribute name="style">width: 56%;</attribute>
+        </xpath>
+        <xpath expr="//th[@name='th_quantity']" position="replace">
+            <th name="th_quantity" class="text-center text-nowrap px-1" style="width: 9%;"><span>Cant.</span></th>
+        </xpath>
+        <xpath expr="//th[@name='th_priceunit']" position="replace">
+            <th name="th_priceunit" class="text-end text-nowrap" style="width: 11%;"><span>Precio</span></th>
+        </xpath>
+        <xpath expr="//th[@name='th_subtotal']" position="replace">
+            <th name="th_subtotal" class="text-end" style="width: 11%;"><span>Total</span></th>
+        </xpath>
+        <xpath expr="//td[@name='td_quantity']" position="replace">
+            <td name="td_quantity" class="text-center px-1">
+                <span t-field="line.quantity"/>
+            </td>
+        </xpath>
+        <xpath expr="//td[@name='td_price_unit']" position="replace">
+            <td name="td_price_unit" class="text-end text-nowrap">
+                <span t-if="not hide_prices" t-out="line_amounts['price_item_document']"
+                      t-options="{'widget': 'monetary', 'display_currency': line_amounts['main_currency']}"/>
+            </td>
+        </xpath>
+    </template>
+
+    <!-- Encabezado de la factura chilena: datos de Outside igual que en la nota de venta. -->
+    <template id="l10n_cl_custom_header_inherit" inherit_id="l10n_cl.custom_header" priority="60">
+        <xpath expr="//div[@name='left-upper-side']" position="replace">
+            <div name="left-upper-side" class="col-8">
+                <img t-if="o.company_id.logo" t-att-src="image_data_uri(o.company_id.logo)" style="max-height: 45px;" alt="Logo"/>
+                <div name="outside_company_line" class="mt-2 text-nowrap" style="font-size: 0.85em;">
+                    <div><strong>Outside Sports SpA</strong> - RUT 76.742.844-8</div>
+                    <div>Importación y venta de componentes y accesorios de bicicleta</div>
+                    <div>Bandera 84, of. 309, Santiago, Chile</div>
+                    <div>contacto@outsidesports.cl</div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
     <template id="report_purchaseorder_document_inherit" inherit_id="purchase.report_purchaseorder_document">
         <xpath expr="//td[@id='product']/span[@t-field='line.name']" position="replace">
             <span t-field="line.product_id.name"/>
