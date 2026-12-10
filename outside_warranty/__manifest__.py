@@ -1,6 +1,6 @@
 {
     'name': 'Outside Sports - Gestión de garantías',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.1.1',
     'category': 'Sales/Sales',
     'summary': 'Solicitudes de garantía desde el portal B2B y reporte para fabricantes',
     'description': """

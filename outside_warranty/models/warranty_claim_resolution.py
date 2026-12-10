@@ -92,9 +92,8 @@ class OutsideWarrantyClaim(models.Model):
             'product_qty': 1,
             'under_warranty': True,
             'user_id': self.user_id.id or self.env.user.id,
-            'repair_request': '%s\n%s' % (self._resolution_text(), self.description or ''),
-            'internal_notes': Markup('<p>%s</p><p>N° de serie: %s</p>') % (
-                self._resolution_text(), self.serial_number or '-'),
+            'internal_notes': Markup('<p>%s</p><p>N° de serie: %s</p><p>Defecto: %s</p>') % (
+                self._resolution_text(), self.serial_number or '-', self.description or ''),
         })
         self.repair_id = repair
         return repair
