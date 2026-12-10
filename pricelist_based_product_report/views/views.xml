@@ -10,7 +10,7 @@
     <template id="my_pricelist_report_link" name="Link to pricelist report" inherit_id="portal.portal_my_home" priority="100">
         <xpath expr="//div[@id='portal_common_category']" position="inside">
             <t t-call="portal.portal_docs_entry">
-                <t t-set="icon" t-value="'/portal/static/src/img/portal-addresses.svg'"/>
+                <t t-set="icon" t-value="'/pricelist_based_product_report/static/src/img/portal-download.svg'"/>
                 <t t-set="title">Descarga catálogo y stock</t>
                 <t t-set="text">CSV con tus precios, stock disponible y precio sugerido a público</t>
                 <t t-set="url" t-value="'/my/pricelist_report/csv'"/>
