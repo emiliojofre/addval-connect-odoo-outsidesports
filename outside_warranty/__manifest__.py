@@ -1,6 +1,6 @@
 {
     'name': 'Outside Sports - Gestión de garantías',
-    'version': '19.0.1.0.2',
+    'version': '19.0.1.1.0',
     'category': 'Sales/Sales',
     'summary': 'Solicitudes de garantía desde el portal B2B y reporte para fabricantes',
     'description': """
@@ -16,10 +16,14 @@ Gestión de garantías B2B
 * Ventas > Garantías: kanban por estado y reporte para fabricantes (filtros por
   cliente, marca y fecha) con un link público por caso para descargar las
   fotografías.
+* Caso aprobado: botón "Generar documento" según la resolución: orden de
+  reparación en garantía, pedido de reemplazo a $0 (mismo producto u otro
+  equivalente) o nota de crédito en borrador por una unidad al precio de la
+  factura asociada (referencia SII: corrige montos).
     """,
     'author': 'Outside Sports',
     'license': 'LGPL-3',
-    'depends': ['sale_management', 'account', 'portal', 'website', 'website_product_brands'],
+    'depends': ['sale_management', 'account', 'repair', 'portal', 'website', 'website_product_brands'],
     'data': [
         'security/ir.model.access.csv',
         'security/security.xml',
