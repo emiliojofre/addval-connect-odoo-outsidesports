@@ -63,7 +63,6 @@
                         <th>Fecha</th>
                         <th>Marca</th>
                         <th>SKU</th>
-                        <th class="d-none d-md-table-cell">N° de serie</th>
                         <th class="d-none d-md-table-cell">Tu referencia</th>
                         <th class="text-end">Estado</th>
                     </tr>
@@ -74,7 +73,6 @@
                         <td><span t-field="claim.date"/></td>
                         <td t-out="claim.brand_id.name"/>
                         <td t-out="claim.sku"/>
-                        <td class="d-none d-md-table-cell" t-out="claim.serial_number"/>
                         <td class="d-none d-md-table-cell" t-out="claim.customer_ref or ''"/>
                         <td class="text-end"><t t-call="outside_warranty.warranty_state_badge"/></td>
                     </tr>
@@ -122,11 +120,6 @@
                             <label class="form-label" for="warranty_product_name">Nombre del producto</label>
                             <input id="warranty_product_name" type="text" name="product_name" class="form-control"
                                    maxlength="200" t-att-value="posted.get('product_name')"/>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold" for="warranty_serial">Número de serie *</label>
-                            <input id="warranty_serial" type="text" name="serial_number" class="form-control"
-                                   required="required" maxlength="128" t-att-value="posted.get('serial_number')"/>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="warranty_customer_ref">Tu referencia interna</label>
@@ -185,7 +178,9 @@
                                 <t t-if="claim.product_name">
                                     <dt class="col-5">Producto</dt><dd class="col-7" t-out="claim.product_name"/>
                                 </t>
-                                <dt class="col-5">N° de serie</dt><dd class="col-7" t-out="claim.serial_number"/>
+                                <t t-if="claim.serial_number">
+                                    <dt class="col-5">N° de serie</dt><dd class="col-7" t-out="claim.serial_number"/>
+                                </t>
                                 <t t-if="claim.customer_ref">
                                     <dt class="col-5">Tu referencia</dt><dd class="col-7" t-out="claim.customer_ref"/>
                                 </t>

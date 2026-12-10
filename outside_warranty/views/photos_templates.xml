@@ -43,7 +43,7 @@
                                 <th>Producto / Product</th>
                                 <td t-out="claim.product_id.name or claim.product_name"/>
                             </tr>
-                            <tr><th>N° de serie / Serial number</th><td t-out="claim.serial_number"/></tr>
+                            <tr t-if="claim.serial_number"><th>N° de serie / Serial number</th><td t-out="claim.serial_number"/></tr>
                             <tr>
                                 <th>Defecto / Defect</th>
                                 <td style="white-space: pre-line;" t-out="claim.description"/>
