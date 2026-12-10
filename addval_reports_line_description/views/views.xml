@@ -87,6 +87,43 @@
                       t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
             </td>
         </xpath>
+        <!-- Los datos del cliente van en el encabezado (external_layout_boxed_sale_order). -->
+        <!-- Si hay bloque de direcciones de factura/envío distintas, se sigue mostrando
+             (address_layout solo pinta si "address" no está vacío). -->
+        <xpath expr="//t[@t-set='address']" position="replace"/>
+        <xpath expr="//div[hasclass('page')]" position="before">
+            <t t-set="address" t-value="information_block and ' ' or None"/>
+        </xpath>
+    </template>
+
+    <!-- Encabezado de cotizaciones/pedidos: dirección de la empresa en una fila bajo
+         el logo y, a la derecha, "DATOS DEL CLIENTE". Resto de documentos sin cambios. -->
+    <template id="external_layout_boxed_sale_order" inherit_id="web.external_layout_boxed" priority="60">
+        <xpath expr="//img[hasclass('o_company_logo_big')]/.." position="attributes">
+            <attribute name="class"/>
+            <attribute name="t-att-class">'col-7' if (o and o._name == 'sale.order') else 'col-4'</attribute>
+        </xpath>
+        <xpath expr="//img[hasclass('o_company_logo_big')]" position="after">
+            <div t-if="o and o._name == 'sale.order'" name="outside_company_line" class="mt-2 text-nowrap" style="font-size: 0.85em;">
+                <t t-set="company_partner" t-value="company.partner_id"/>
+                <span t-out="', '.join(x for x in [company_partner.street, company_partner.street2, company_partner.city, company_partner.country_id.name] if x)"/>
+                <span t-if="company.vat"> · RUT: <t t-out="company.vat"/></span>
+            </div>
+        </xpath>
+        <xpath expr="//div[@name='company_address']/.." position="attributes">
+            <attribute name="class">mb4</attribute>
+            <attribute name="t-att-class">'col-5' if (o and o._name == 'sale.order') else 'col-8 text-end'</attribute>
+        </xpath>
+        <xpath expr="//div[@name='company_address']" position="attributes">
+            <attribute name="t-if">not (o and o._name == 'sale.order')</attribute>
+        </xpath>
+        <xpath expr="//div[@name='company_address']" position="after">
+            <div t-if="o and o._name == 'sale.order'" name="outside_customer_data">
+                <strong>DATOS DEL CLIENTE</strong>
+                <div t-field="o.partner_id" t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
+                <div t-if="o.partner_id.vat">RUT: <span t-field="o.partner_id.vat"/></div>
+            </div>
+        </xpath>
     </template>
 
     <template id="report_delivery_document_inherit" inherit_id="stock.report_delivery_document" priority="30">
