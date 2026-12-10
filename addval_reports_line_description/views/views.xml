@@ -105,9 +105,10 @@
         </xpath>
         <xpath expr="//img[hasclass('o_company_logo_big')]" position="after">
             <div t-if="o and o._name == 'sale.order'" name="outside_company_line" class="mt-2 text-nowrap" style="font-size: 0.85em;">
-                <t t-set="company_partner" t-value="company.partner_id"/>
-                <span t-out="', '.join(x for x in [company_partner.street, company_partner.street2, company_partner.city, company_partner.country_id.name] if x)"/>
-                <span t-if="company.vat"> · RUT: <t t-out="company.vat"/></span>
+                <div><strong>Outside Sports SpA</strong> - RUT 76.742.844-8</div>
+                <div>Importación y venta de componentes y accesorios de bicicleta</div>
+                <div>Bandera 84, of. 309, Santiago, Chile</div>
+                <div>contacto@outsidesports.cl</div>
             </div>
         </xpath>
         <xpath expr="//div[@name='company_address']/.." position="attributes">
