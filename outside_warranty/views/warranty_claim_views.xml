@@ -129,8 +129,12 @@
                     <button name="action_reject" type="object" string="Rechazar"
                             invisible="state not in ('new', 'analysis')"
                             confirm="Se enviará al cliente un correo con el rechazo y el motivo indicado. ¿Continuar?"/>
+                    <button name="action_generate_resolution" type="object" string="Generar documento"
+                            class="btn-primary" invisible="state != 'approved' or resolution_document_ok"
+                            confirm="Se generará el documento según la resolución (reparación, pedido de reemplazo a $0 o nota de crédito en borrador). ¿Continuar?"/>
+                    <field name="resolution_document_ok" invisible="1"/>
                     <button name="action_done" type="object" string="Marcar como resuelto"
-                            class="btn-primary" invisible="state != 'approved'"
+                            invisible="state != 'approved'"
                             confirm="Se enviará al cliente un correo indicando que el caso quedó resuelto. ¿Continuar?"/>
                     <button name="action_request_product" type="object" string="Solicitar envío del producto"
                             invisible="state not in ('new', 'analysis') or product_shipment_required"
@@ -146,6 +150,27 @@
                     <div class="oe_button_box" name="button_box">
                         <button name="action_open_photos" type="object" class="oe_stat_button" icon="fa-camera">
                             <field name="photo_count" widget="statinfo" string="Fotos (link)"/>
+                        </button>
+                        <button name="action_view_repair" type="object" class="oe_stat_button"
+                                icon="fa-wrench" invisible="not repair_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Reparación</span>
+                                <span class="o_stat_value"><field name="repair_id" readonly="1"/></span>
+                            </div>
+                        </button>
+                        <button name="action_view_replacement_order" type="object" class="oe_stat_button"
+                                icon="fa-exchange" invisible="not replacement_order_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Reemplazo</span>
+                                <span class="o_stat_value"><field name="replacement_order_id" readonly="1"/></span>
+                            </div>
+                        </button>
+                        <button name="action_view_credit_note" type="object" class="oe_stat_button"
+                                icon="fa-file-text-o" invisible="not credit_note_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Nota de crédito</span>
+                                <span class="o_stat_value"><field name="credit_note_id" readonly="1"/></span>
+                            </div>
                         </button>
                     </div>
                     <div class="oe_title">
@@ -198,7 +223,10 @@
                                     <field name="product_received_date" invisible="not product_shipment_required"/>
                                 </group>
                                 <group>
-                                    <field name="resolution" required="state in ('approved', 'done')"/>
+                                    <field name="resolution" required="state in ('approved', 'done')"
+                                           readonly="resolution_document_ok"/>
+                                    <field name="replacement_product_id" invisible="resolution != 'replace'"
+                                           readonly="resolution_document_ok" options="{'no_create': True}"/>
                                     <field name="resolution_note" placeholder="Se incluye en el correo de aprobación y de cierre"/>
                                     <field name="rejection_reason" required="state == 'rejected'"
                                            placeholder="Obligatorio para rechazar: lo recibe el cliente"/>
