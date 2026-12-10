@@ -59,7 +59,10 @@ class OutsideWarrantyClaim(models.Model):
         'product.product', string='Producto', tracking=True,
         help='Producto de nuestro catálogo con ese SKU. Vacío si es un producto '
              'discontinuado o que no está en la base.')
-    serial_number = fields.Char(string='Número de serie', required=True, tracking=True)
+    serial_number = fields.Char(
+        string='Número de serie', tracking=True,
+        help='El cliente solo sube la fotografía del número de serie: lo transcribe '
+             'el equipo durante el análisis (sale en el reporte para fabricantes).')
     description = fields.Text(string='Descripción del presunto defecto', required=True)
 
     photo_ids = fields.One2many('outside.warranty.photo', 'claim_id', string='Fotografías')

@@ -18,7 +18,6 @@
     <ul>
         <li>Marca: <t t-out="object.brand_id.name or ''"/></li>
         <li>SKU: <t t-out="object.sku or ''"/></li>
-        <li>N° de serie: <t t-out="object.serial_number or ''"/></li>
         <li t-if="object.customer_ref">Tu referencia: <t t-out="object.customer_ref"/></li>
     </ul>
     <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
@@ -38,7 +37,7 @@
         <field name="body_html" type="html">
 <div>
     <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
-    <p>Tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>, N° de serie <t t-out="object.serial_number or ''"/>) está <strong>en análisis</strong>. Te avisaremos apenas tengamos una respuesta.</p>
+    <p>Tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>) está <strong>en análisis</strong>. Te avisaremos apenas tengamos una respuesta.</p>
     <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
 </div>
         </field>
@@ -56,7 +55,7 @@
         <field name="body_html" type="html">
 <div>
     <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
-    <p>Tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>, N° de serie <t t-out="object.serial_number or ''"/>) fue <strong>aprobada</strong>.</p>
+    <p>Tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>) fue <strong>aprobada</strong>.</p>
     <p>Resolución: <strong t-out="object.resolution_label or ''"/></p>
     <p t-if="object.resolution_note" t-out="object.resolution_note"/>
     <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
@@ -76,7 +75,7 @@
         <field name="body_html" type="html">
 <div>
     <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
-    <p>Revisamos tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>, N° de serie <t t-out="object.serial_number or ''"/>) y lamentablemente fue <strong>rechazada</strong>.</p>
+    <p>Revisamos tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>) y lamentablemente fue <strong>rechazada</strong>.</p>
     <p>Motivo: <t t-out="object.rejection_reason or ''"/></p>
     <p>Si tienes dudas, responde este correo.</p>
     <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
@@ -96,7 +95,7 @@
         <field name="body_html" type="html">
 <div>
     <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
-    <p>Tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>, N° de serie <t t-out="object.serial_number or ''"/>) quedó <strong>resuelta</strong>.</p>
+    <p>Tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>) quedó <strong>resuelta</strong>.</p>
     <p>Resolución: <strong t-out="object.resolution_label or ''"/></p>
     <p t-if="object.resolution_note" t-out="object.resolution_note"/>
     <p>¡Gracias por tu paciencia!</p>
@@ -117,7 +116,7 @@
         <field name="body_html" type="html">
 <div>
     <p>Hola <t t-out="object.partner_id.name or ''"/>,</p>
-    <p>Para continuar con el análisis de tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>, N° de serie <t t-out="object.serial_number or ''"/>) necesitamos revisar el producto físicamente.</p>
+    <p>Para continuar con el análisis de tu solicitud de garantía <strong t-out="object.name"/> (SKU <t t-out="object.sku or ''"/>) necesitamos revisar el producto físicamente.</p>
     <p>Por favor envíalo a nuestra bodega indicando el número de caso <strong t-out="object.name"/>. Responde este correo si necesitas coordinar el envío.</p>
     <p><a t-att-href="object.get_base_url() + object.access_url" style="background-color:#875A7B;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none;">Ver solicitud</a></p>
 </div>

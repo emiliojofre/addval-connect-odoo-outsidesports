@@ -107,7 +107,7 @@ class WarrantyPortal(CustomerPortal):
         errors = []
         fields_text = {
             key: (post.get(key) or '').strip()
-            for key in ('brand_id', 'sku', 'product_name', 'serial_number',
+            for key in ('brand_id', 'sku', 'product_name',
                         'customer_ref', 'description')
         }
         brand = request.env['wk.product.brand'].sudo().browse(
@@ -116,8 +116,6 @@ class WarrantyPortal(CustomerPortal):
             errors.append(_('Selecciona la marca del producto.'))
         if not fields_text['sku']:
             errors.append(_('Ingresa el SKU del producto.'))
-        if not fields_text['serial_number']:
-            errors.append(_('Ingresa el número de serie del producto.'))
         if not fields_text['description']:
             errors.append(_('Describe el presunto defecto.'))
 
@@ -166,7 +164,6 @@ class WarrantyPortal(CustomerPortal):
                 'brand_id': brand.id,
                 'sku': fields_text['sku'],
                 'product_name': fields_text['product_name'] or False,
-                'serial_number': fields_text['serial_number'],
                 'customer_ref': fields_text['customer_ref'] or False,
                 'description': fields_text['description'],
                 'photo_ids': photos,

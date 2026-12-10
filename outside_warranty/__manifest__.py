@@ -1,13 +1,13 @@
 {
     'name': 'Outside Sports - Gestión de garantías',
-    'version': '19.0.1.0.1',
+    'version': '19.0.1.0.2',
     'category': 'Sales/Sales',
     'summary': 'Solicitudes de garantía desde el portal B2B y reporte para fabricantes',
     'description': """
 Gestión de garantías B2B
 ========================
 * Portal (Mi cuenta > Garantías, solo en el sitio B2B): el cliente ingresa la
-  solicitud con marca, SKU, número de serie, su referencia interna, la
+  solicitud con marca, SKU, su referencia interna, la
   descripción del defecto y fotografías obligatorias del defecto y del número
   de serie; ve el estado de sus casos.
 * N° de caso = AAAAMMDD + correlativo de dos dígitos del día.

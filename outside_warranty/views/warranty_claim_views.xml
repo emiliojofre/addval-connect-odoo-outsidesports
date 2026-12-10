@@ -100,7 +100,7 @@
                         <div class="text-muted">
                             <field name="brand_id"/> · <field name="sku"/>
                         </div>
-                        <div class="small">Serie: <field name="serial_number"/></div>
+                        <div class="small" invisible="not serial_number">Serie: <field name="serial_number"/></div>
                         <footer class="pt-1">
                             <field name="resolution" class="badge text-bg-light" invisible="not resolution"/>
                             <span t-if="record.product_shipment_required.raw_value" class="badge text-bg-warning ms-1">
