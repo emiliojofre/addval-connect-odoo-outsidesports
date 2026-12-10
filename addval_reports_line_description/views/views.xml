@@ -66,7 +66,7 @@
             </td>
         </xpath>
         <xpath expr="//td[@name='td_product_quantity']" position="replace">
-            <td name="td_product_quantity" class="o_td_quantity text-center">
+            <td name="td_product_quantity" class="text-center px-1">
                 <span t-field="line.product_uom_qty"/>
             </td>
         </xpath>
