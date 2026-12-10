@@ -125,10 +125,14 @@
         <xpath expr="//div[@name='company_address']" position="attributes">
             <attribute name="t-if">not (o and o._name == 'sale.order')</attribute>
         </xpath>
+        <!-- Un renglón entre los datos del cliente y el título del documento. -->
+        <xpath expr="//h2[@t-out='layout_document_title']" position="attributes">
+            <attribute name="t-att-style">'margin-top: 1.5em;' if (o and o._name == 'sale.order') else None</attribute>
+        </xpath>
         <xpath expr="//div[@name='company_address']" position="after">
             <div t-if="o and o._name == 'sale.order'" name="outside_customer_data">
                 <strong>DATOS DEL CLIENTE</strong>
-                <div class="mt-3" t-field="o.partner_id" t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
+                <div t-field="o.partner_id" t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
                 <div t-if="o.partner_id.vat">RUT: <span t-field="o.partner_id.vat"/></div>
             </div>
         </xpath>
