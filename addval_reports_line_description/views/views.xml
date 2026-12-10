@@ -66,6 +66,27 @@
                 <span t-field="line.product_uom_qty"/>
             </td>
         </xpath>
+        <!-- Títulos "Precio" y "Total"; precio unitario como moneda ($, sin decimales en CLP). -->
+        <xpath expr="//th[@name='th_priceunit']" position="replace">
+            <th name="th_priceunit" class="text-end text-nowrap">
+                <t t-set="colspan_count" t-value="colspan_count + 1"/>
+                <span>Precio</span>
+            </th>
+        </xpath>
+        <xpath expr="//th[@name='th_subtotal']" position="replace">
+            <th name="th_subtotal" class="text-end">
+                <span>Total</span>
+            </th>
+        </xpath>
+        <xpath expr="//td[@name='td_product_priceunit']" position="replace">
+            <td name="td_product_priceunit" class="text-end text-nowrap">
+                <span t-if="not collapse_prices and line.discount &lt; 0"
+                      t-out="(1 - line.discount / 100.0) * line.price_unit"
+                      t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
+                <span t-elif="not collapse_prices" t-out="line.price_unit"
+                      t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
+            </td>
+        </xpath>
     </template>
 
     <template id="report_delivery_document_inherit" inherit_id="stock.report_delivery_document" priority="30">
