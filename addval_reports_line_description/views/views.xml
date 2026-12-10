@@ -46,8 +46,12 @@
         <xpath expr="//t[@t-set='display_taxes']" position="attributes">
             <attribute name="t-value">False</attribute>
         </xpath>
+        <!-- Anchos: SKU 13, Descripción 56, Cant. 9, Precio 11, Total 11 (%). -->
+        <xpath expr="//th[@name='th_description']" position="attributes">
+            <attribute name="style">width: 56%;</attribute>
+        </xpath>
         <xpath expr="//th[@name='th_description']" position="before">
-            <th name="th_default_code" class="text-start">
+            <th name="th_default_code" class="text-start" style="width: 13%;">
                 <t t-set="colspan_count" t-value="colspan_count + 1"/>
                 <span>SKU</span>
             </th>
@@ -68,20 +72,20 @@
         </xpath>
         <!-- "Cant." con el ancho justo del título; el resto queda para la descripción. -->
         <xpath expr="//th[@name='th_quantity']" position="replace">
-            <th name="th_quantity" class="text-center text-nowrap" style="width: 1%;">
+            <th name="th_quantity" class="text-center text-nowrap px-1" style="width: 9%;">
                 <t t-set="colspan_count" t-value="colspan_count + 1"/>
                 <span>Cant.</span>
             </th>
         </xpath>
         <!-- Títulos "Precio" y "Total"; precio unitario como moneda ($, sin decimales en CLP). -->
         <xpath expr="//th[@name='th_priceunit']" position="replace">
-            <th name="th_priceunit" class="text-end text-nowrap">
+            <th name="th_priceunit" class="text-end text-nowrap" style="width: 11%;">
                 <t t-set="colspan_count" t-value="colspan_count + 1"/>
                 <span>Precio</span>
             </th>
         </xpath>
         <xpath expr="//th[@name='th_subtotal']" position="replace">
-            <th name="th_subtotal" class="text-end">
+            <th name="th_subtotal" class="text-end" style="width: 11%;">
                 <span>Total</span>
             </th>
         </xpath>
