@@ -593,14 +593,28 @@ class ProviderAlasExpress(models.Model):
         result = []
         for picking in pickings:
             try:
-                response = self.alas_create_delivery_order(picking)
+                # Si el albarán ya tiene orden en Alas (se envió antes con el
+                # botón "Enviar a Alas Express", o una validación anterior
+                # alcanzó a crearla y hacer commit), NO crear otra: Alas la
+                # rechaza con "Duplicate DeliveryOrderRequest ... external-id"
+                # porque el código externo es el número de venta, y la
+                # validación del albarán queda bloqueada.
+                if picking.alas_delivery_order_id:
+                    _logger.info(
+                        'Alas Express - %s ya tiene orden %s: se valida sin crear otra.',
+                        picking.name, picking.alas_delivery_order_id,
+                    )
+                    tracking_number = picking.alas_delivery_order_id
+                else:
+                    response = self.alas_create_delivery_order(picking)
+                    tracking_number = response.get('deliveryOrderId', '')
                 partner = picking.partner_id
                 price = self._alas_get_price_for_partner(partner)
                 if price is False:
                     price = self.alas_default_price or 0.0
                 result.append({
                     'exact_price': float(price or 0.0),
-                    'tracking_number': response.get('deliveryOrderId', ''),
+                    'tracking_number': tracking_number,
                 })
             except UserError as e:
                 raise
