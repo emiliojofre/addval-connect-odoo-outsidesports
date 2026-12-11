@@ -20,10 +20,16 @@ def migrate(cr, version):
             ('picking_type_id', '=', gar.id), ('state', 'not in', ('done', 'cancel'))])
         for picking in pickings:
             old_name = picking.name
+            src, dest = picking.location_id, picking.location_dest_id
             picking.move_ids.write({'picking_type_id': out_type.id})
             picking.write({
                 'picking_type_id': out_type.id,
                 'name': out_type.sequence_id.next_by_id() or old_name,
             })
+            # El cambio de tipo recalcula las ubicaciones (Clientes): se restauran
+            # las originales en el despacho, sus movimientos y sus líneas.
+            picking.write({'location_id': src.id, 'location_dest_id': dest.id})
+            picking.move_ids.write({'location_id': src.id, 'location_dest_id': dest.id})
+            picking.move_ids.move_line_ids.write({'location_dest_id': dest.id})
             _logger.info('outside_warranty: %s pasa a %s', old_name, picking.name)
         gar.active = False
