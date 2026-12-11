@@ -16,7 +16,7 @@
     "website": "http://www.addval.cl",
     "category": "Product",
     "license": "Other proprietary",
-    'version': '19.0.1.0.3',
+    'version': '19.0.1.0.4',
 
     'depends': [
         'base',
@@ -25,6 +25,7 @@
         'product',
         'website_product_brands',
         'website_sale',
+        'website_sale_stock',
         'l10n_cl_edi',
     ],
 
