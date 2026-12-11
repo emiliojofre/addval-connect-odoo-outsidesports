@@ -1,6 +1,6 @@
 {
     'name': 'Outside Sports - Gestión de garantías',
-    'version': '19.0.1.1.1',
+    'version': '19.0.1.2.0',
     'category': 'Sales/Sales',
     'summary': 'Solicitudes de garantía desde el portal B2B y reporte para fabricantes',
     'description': """
@@ -17,8 +17,10 @@ Gestión de garantías B2B
   cliente, marca y fecha) con un link público por caso para descargar las
   fotografías.
 * Caso aprobado: botón "Generar documento" según la resolución: orden de
-  reparación en garantía, pedido de reemplazo a $0 (mismo producto u otro
-  equivalente) o nota de crédito en borrador por una unidad al precio de la
+  reparación en garantía; reemplazo (mismo producto u otro equivalente) con
+  PICK -> OUT 'Despacho garantía' hacia la ubicación 'Garantías - Reemplazos'
+  (cuenta 540109, guía de despacho motivo 6; al validar el OUT el caso queda
+  Resuelto); o nota de crédito en borrador por una unidad al precio de la
   factura asociada (referencia SII: corrige montos).
     """,
     'author': 'Outside Sports',

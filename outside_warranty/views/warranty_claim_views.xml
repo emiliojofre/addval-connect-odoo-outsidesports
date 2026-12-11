@@ -131,7 +131,7 @@
                             confirm="Se enviará al cliente un correo con el rechazo y el motivo indicado. ¿Continuar?"/>
                     <button name="action_generate_resolution" type="object" string="Generar documento"
                             class="btn-primary" invisible="state != 'approved' or resolution_document_ok"
-                            confirm="Se generará el documento según la resolución (reparación, pedido de reemplazo a $0 o nota de crédito en borrador). ¿Continuar?"/>
+                            confirm="Se generará el documento según la resolución (orden de reparación, picking y despacho del reemplazo, o nota de crédito en borrador). ¿Continuar?"/>
                     <field name="resolution_document_ok" invisible="1"/>
                     <button name="action_done" type="object" string="Marcar como resuelto"
                             invisible="state != 'approved'"
@@ -158,12 +158,9 @@
                                 <span class="o_stat_value"><field name="repair_id" readonly="1"/></span>
                             </div>
                         </button>
-                        <button name="action_view_replacement_order" type="object" class="oe_stat_button"
-                                icon="fa-exchange" invisible="not replacement_order_id">
-                            <div class="o_stat_info">
-                                <span class="o_stat_text">Reemplazo</span>
-                                <span class="o_stat_value"><field name="replacement_order_id" readonly="1"/></span>
-                            </div>
+                        <button name="action_view_replacement_pickings" type="object" class="oe_stat_button"
+                                icon="fa-truck" invisible="not replacement_picking_count">
+                            <field name="replacement_picking_count" widget="statinfo" string="Despacho reemplazo"/>
                         </button>
                         <button name="action_view_credit_note" type="object" class="oe_stat_button"
                                 icon="fa-file-text-o" invisible="not credit_note_id">

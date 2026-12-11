@@ -7,8 +7,9 @@ from odoo.fields import Command
 
 class OutsideWarrantyClaim(models.Model):
     """Etapa 2: desde un caso aprobado se genera el documento de la resolución:
-    orden de reparación en garantía, pedido de reemplazo a $0 o nota de crédito
-    (borrador) por el valor pagado según la factura."""
+    orden de reparación en garantía, despacho del reemplazo (PICK -> OUT hacia la
+    ubicación de desecho de garantías, con guía de despacho 'no venta') o nota de
+    crédito (borrador) por el valor pagado según la factura."""
 
     _inherit = 'outside.warranty.claim'
 
@@ -16,17 +17,20 @@ class OutsideWarrantyClaim(models.Model):
         'product.product', string='Producto de reemplazo', tracking=True, copy=False,
         help='El mismo producto u otro equivalente. Por defecto, el producto del caso.')
     repair_id = fields.Many2one('repair.order', string='Orden de reparación', readonly=True, copy=False)
-    replacement_order_id = fields.Many2one(
-        'sale.order', string='Pedido de reemplazo', readonly=True, copy=False)
+    replacement_picking_ids = fields.Many2many(
+        'stock.picking', 'outside_warranty_claim_picking_rel', 'claim_id', 'picking_id',
+        string='Despacho del reemplazo', readonly=True, copy=False)
+    replacement_picking_count = fields.Integer(compute='_compute_resolution_document_ok')
     credit_note_id = fields.Many2one(
         'account.move', string='Nota de crédito', readonly=True, copy=False)
     resolution_document_ok = fields.Boolean(compute='_compute_resolution_document_ok')
 
-    @api.depends('repair_id', 'replacement_order_id', 'credit_note_id')
+    @api.depends('repair_id', 'replacement_picking_ids', 'credit_note_id')
     def _compute_resolution_document_ok(self):
         for claim in self:
+            claim.replacement_picking_count = len(claim.replacement_picking_ids)
             claim.resolution_document_ok = bool(
-                claim.repair_id or claim.replacement_order_id or claim.credit_note_id)
+                claim.repair_id or claim.replacement_picking_ids or claim.credit_note_id)
 
     @api.onchange('resolution', 'product_id')
     def _onchange_resolution_replacement(self):
@@ -99,33 +103,60 @@ class OutsideWarrantyClaim(models.Model):
         return repair
 
     def _generate_replacement(self):
+        """PICK (Stock -> Salida, el picking habitual de la bodega) encadenado con
+        el OUT 'Despacho garantía' (Salida -> ubicación de reemplazos por garantía).
+        Al validar el OUT se emite la guía de despacho y el caso pasa a Resuelto."""
+        _ = self.env._
         product = self.replacement_product_id or self.product_id
         if not product:
-            raise UserError(self.env._(
-                'Selecciona el producto de reemplazo (el mismo u otro equivalente).'))
-        order = self.env['sale.order'].create({
-            'partner_id': self.commercial_partner_id.id,
-            'partner_shipping_id': self.partner_id.id,
-            'company_id': self.company_id.id,
+            raise UserError(_('Selecciona el producto de reemplazo (el mismo u otro equivalente).'))
+        company = self.company_id
+        out_type = company.warranty_out_type_id
+        if not out_type or not company.warranty_location_id:
+            company.sudo()._outside_warranty_setup_replacement()
+            out_type = company.warranty_out_type_id
+        warehouse = out_type.warehouse_id
+        pick_type = warehouse.pick_type_id
+        output = warehouse.wh_output_stock_loc_id
+        destination = company.warranty_location_id
+        common = {
+            'partner_id': self.partner_id.id,
             'origin': self.name,
-            'client_order_ref': self.customer_ref or self.name,
-            'note': self._resolution_text(),
-        })
-        line = self.env['sale.order.line'].create({
-            'order_id': order.id,
+            'company_id': company.id,
+        }
+        move_common = {
             'product_id': product.id,
             'product_uom_qty': 1,
-        })
-        # Precio 0 después de crear la línea, para que la tarifa no lo recalcule.
-        line.write({
-            'price_unit': 0.0,
-            'discount': 0.0,
-            'name': '%s\n%s' % (line.name, self._resolution_text()),
-        })
-        self.replacement_order_id = order
+            'product_uom': product.uom_id.id,
+            'origin': self.name,
+            'company_id': company.id,
+            'partner_id': self.partner_id.id,
+        }
+        Picking = self.env['stock.picking']
+        out_vals = dict(common, picking_type_id=out_type.id,
+                        location_id=output.id, location_dest_id=destination.id,
+                        note=self._resolution_text())
+        if 'l10n_cl_delivery_guide_reason' in Picking._fields:
+            out_vals['l10n_cl_delivery_guide_reason'] = '6'  # otros traslados no venta
+        out_picking = Picking.create(out_vals)
+        out_move = self.env['stock.move'].create(dict(
+            move_common, picking_id=out_picking.id, picking_type_id=out_type.id,
+            location_id=output.id, location_dest_id=destination.id,
+            procure_method='make_to_order'))
+        pick = Picking.create(dict(
+            common, picking_type_id=pick_type.id,
+            location_id=warehouse.lot_stock_id.id, location_dest_id=output.id))
+        self.env['stock.move'].create(dict(
+            move_common, picking_id=pick.id, picking_type_id=pick_type.id,
+            location_id=warehouse.lot_stock_id.id, location_dest_id=output.id,
+            location_final_id=destination.id,
+            move_dest_ids=[Command.link(out_move.id)]))
+        (pick | out_picking).action_confirm()
+        pick.action_assign()
+        self.replacement_picking_ids = pick | out_picking
         if not self.replacement_product_id:
             self.replacement_product_id = product
-        return order
+        return pick
 
     def _generate_credit_note(self):
         _ = self.env._
@@ -181,8 +212,29 @@ class OutsideWarrantyClaim(models.Model):
     def action_view_repair(self):
         return self._open_record(self.repair_id)
 
-    def action_view_replacement_order(self):
-        return self._open_record(self.replacement_order_id)
+    def action_view_replacement_pickings(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._('Despacho del reemplazo'),
+            'res_model': 'stock.picking',
+            'domain': [('id', 'in', self.replacement_picking_ids.ids)],
+            'view_mode': 'list,form',
+        }
+
+
+class StockPicking(models.Model):
+    _inherit = 'stock.picking'
+
+    def _action_done(self):
+        res = super()._action_done()
+        # Al validar el despacho del reemplazo, el caso de garantía queda resuelto.
+        done_out = self.filtered(
+            lambda p: p.state == 'done' and p.picking_type_id == p.company_id.warranty_out_type_id)
+        if done_out:
+            claims = self.env['outside.warranty.claim'].sudo().search([
+                ('replacement_picking_ids', 'in', done_out.ids), ('state', '=', 'approved')])
+            claims.action_done()
+        return res
 
     def action_view_credit_note(self):
         return self._open_record(self.credit_note_id)
