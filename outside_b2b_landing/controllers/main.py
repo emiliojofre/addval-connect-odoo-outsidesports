@@ -102,6 +102,8 @@ def _trim_logo(raw):
 PAYMENT_TERM_NAME = 'Crédito'
 PRICELIST_NAME = 'Distribuidores (con oferta)'
 CARRIER_TYPE = 'alas_express'  # método de envío Alas Express de la región
+DEFAULT_DTE_EMAIL = 'facturacionmipyme@sii.cl'  # si el SII no informa mail DTE
+NEW_LEAD_NOTIFY = 'contacto@outsidesports.cl'   # aviso de cada solicitud nueva
 
 
 def _norm(text):
@@ -339,6 +341,7 @@ class OutsideB2BLanding(Website):
         lead = self._b2b_create_lead(values, files)
         _logger.info('Solicitud de registro B2B recibida: crm.lead %s', lead.id)
         self._b2b_create_partner(lead, values, files)
+        self._b2b_notify_new_lead(lead)
         return request.redirect('/registro-b2b/gracias')
 
     def _b2b_registration_error(self, values, message):
@@ -510,6 +513,11 @@ class OutsideB2BLanding(Website):
             except Exception as e:
                 notes.append('No se pudieron actualizar los datos del SII: %s' % e)
 
+        # Mail DTE: si el SII no lo informa, el de facturación MiPyme del SII
+        if 'l10n_cl_dte_email' in partner._fields and not partner.l10n_cl_dte_email:
+            partner.l10n_cl_dte_email = DEFAULT_DTE_EMAIL
+            notes.append('Sin mail DTE en el SII; se dejó %s.' % DEFAULT_DTE_EMAIL)
+
         # Dirección del e-RUT (sin la comuna) y comuna/región del formulario
         address_vals = {
             'country_id': chile.id,
@@ -558,6 +566,32 @@ class OutsideB2BLanding(Website):
                 subtype_xmlid='mail.mt_note',
             )
         return partner, notes
+
+    def _b2b_notify_new_lead(self, lead):
+        """Avisa por correo de la solicitud nueva. Si falla, no afecta al cliente."""
+        try:
+            with request.env.cr.savepoint():
+                lead = lead.sudo()
+                company = request.website.company_id
+                url = '%s/odoo/crm.lead/%s' % (lead.get_base_url(), lead.id)
+                partner_line = (Markup('<p>Contacto: %s</p>') % lead.partner_id.display_name
+                                if lead.partner_id else Markup(''))
+                body = Markup(
+                    '<p>Llegó una nueva solicitud de registro B2B.</p>%s%s'
+                    '<p><a href="%s">Ver la solicitud en el CRM</a></p>'
+                ) % (lead.description or '', partner_line, url)
+                request.env['mail.mail'].sudo().create({
+                    'subject': lead.name,
+                    'email_from': company.email_formatted or company.email or False,
+                    'email_to': NEW_LEAD_NOTIFY,
+                    'reply_to': lead.email_from,
+                    'body_html': body,
+                    'model': 'crm.lead',
+                    'res_id': lead.id,
+                    'auto_delete': False,
+                })
+        except Exception:
+            _logger.exception('Registro B2B: no se pudo enviar el aviso (crm.lead %s)', lead.id)
 
     def _b2b_find_city(self, env, comuna, state):
         """Comuna (res.city) por nombre, sin tildes; primero dentro de la región."""
