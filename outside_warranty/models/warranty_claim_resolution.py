@@ -212,6 +212,9 @@ class OutsideWarrantyClaim(models.Model):
     def action_view_repair(self):
         return self._open_record(self.repair_id)
 
+    def action_view_credit_note(self):
+        return self._open_record(self.credit_note_id)
+
     def action_view_replacement_pickings(self):
         return {
             'type': 'ir.actions.act_window',
@@ -235,6 +238,3 @@ class StockPicking(models.Model):
                 ('replacement_picking_ids', 'in', done_out.ids), ('state', '=', 'approved')])
             claims.action_done()
         return res
-
-    def action_view_credit_note(self):
-        return self._open_record(self.credit_note_id)
