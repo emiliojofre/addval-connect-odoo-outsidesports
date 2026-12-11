@@ -2,7 +2,7 @@
 
 {
     'name': 'Pricelist Based Product Report',
-    'version': '19.0.1.0.1',
+    'version': '19.0.1.0.2',
     'category': 'Report',
     'summary': "Allows you to print pricelist based report for products from website" ,
     'description': "Allows you to print pricelist based report for products from website",

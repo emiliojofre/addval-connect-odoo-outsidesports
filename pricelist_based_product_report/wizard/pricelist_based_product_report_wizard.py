@@ -11,6 +11,8 @@
 # - Categoría: se aplica a la categoría y sus hijas (como la regla de tarifa),
 #   no a sus padres.
 # - URL del producto: la URL real de la ficha (website_url).
+# - Stock disponible: el mismo de la tienda (libre en WH/Stock, sin WH/Output
+#   ni consignación), no el total de todas las ubicaciones.
 import csv
 import logging
 from io import StringIO
@@ -66,10 +68,14 @@ class PricelistBasedProductReportWizard(models.TransientModel):
     def _get_catalog_lines(self, pricelist):
         suggested = self._get_suggested_pricelist()
         base_url = request.httprequest.host_url.rstrip('/') if request else self.get_base_url()
+        location = self.env['website'].get_current_website()._get_shop_stock_location()
         seen = set()
         lines = []
         for item in pricelist.sudo().item_ids:
-            for product in self._get_rule_variants(item):
+            variants = self._get_rule_variants(item)
+            if location:
+                variants = variants.with_context(location=location.id)
+            for product in variants:
                 if product.id in seen:
                     continue
                 seen.add(product.id)
@@ -83,7 +89,7 @@ class PricelistBasedProductReportWizard(models.TransientModel):
                     'brand': product.product_tmpl_id.product_brand_id.name or '',
                     'product_url': base_url + (product.website_url or ''),
                     'principal_image_url': '%s/web/image/product.product/%s/image_1920' % (base_url, product.id),
-                    'quantity': product.qty_available,
+                    'quantity': max(product.free_qty, 0.0) if location else product.qty_available,
                     'customer_price': round(customer_price, 0),
                     'selling_price': round(selling_price, 0),
                 })
