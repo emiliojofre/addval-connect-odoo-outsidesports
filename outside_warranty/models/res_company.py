@@ -10,19 +10,13 @@ class ResCompany(models.Model):
         'stock.location', string='Ubicación de reemplazos por garantía',
         help='Destino del despacho de reemplazos por garantía (ubicación de desecho '
              'con su propia cuenta de costo).')
-    warranty_out_type_id = fields.Many2one(
-        'stock.picking.type', string='Tipo de operación de despacho de garantía')
 
     def _outside_warranty_setup_replacement(self):
-        """Crea (si faltan) la cuenta de costo, la ubicación de desecho y el tipo
-        de operación 'Despacho garantía' del almacén principal de cada compañía."""
+        """Crea (si faltan) la cuenta de costo y la ubicación de desecho de los
+        reemplazos por garantía. El despacho usa el tipo WH/OUT habitual."""
         Account = self.env['account.account']
         Location = self.env['stock.location']
         for company in self:
-            warehouse = self.env['stock.warehouse'].search(
-                [('company_id', '=', company.id), ('code', '!=', 'CON')], order='id', limit=1)
-            if not warehouse:
-                continue
             location = company.warranty_location_id
             if not location:
                 account = Account.with_company(company).search([
@@ -44,13 +38,8 @@ class ResCompany(models.Model):
                     'valuation_account_id': account.id,
                 })
                 company.warranty_location_id = location
-            if not company.warranty_out_type_id:
-                company.warranty_out_type_id = self.env['stock.picking.type'].create({
-                    'name': 'Despacho garantía',
-                    'code': 'outgoing',
-                    'sequence_code': 'GAR',
-                    'warehouse_id': warehouse.id,
-                    'company_id': company.id,
-                    'default_location_src_id': warehouse.wh_output_stock_loc_id.id,
-                    'default_location_dest_id': location.id,
-                })
+
+    def _outside_warranty_warehouse(self):
+        self.ensure_one()
+        return self.env['stock.warehouse'].search(
+            [('company_id', '=', self.id), ('code', '!=', 'CON')], order='id', limit=1)

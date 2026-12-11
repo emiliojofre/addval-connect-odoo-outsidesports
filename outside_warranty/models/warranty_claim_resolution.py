@@ -104,18 +104,20 @@ class OutsideWarrantyClaim(models.Model):
 
     def _generate_replacement(self):
         """PICK (Stock -> Salida, el picking habitual de la bodega) encadenado con
-        el OUT 'Despacho garantía' (Salida -> ubicación de reemplazos por garantía).
+        el WH/OUT habitual, pero con destino la ubicación de reemplazos por garantía
+        (Salida -> Garantías - Reemplazos) en lugar del cliente.
         Al validar el OUT se emite la guía de despacho y el caso pasa a Resuelto."""
         _ = self.env._
         product = self.replacement_product_id or self.product_id
         if not product:
             raise UserError(_('Selecciona el producto de reemplazo (el mismo u otro equivalente).'))
         company = self.company_id
-        out_type = company.warranty_out_type_id
-        if not out_type or not company.warranty_location_id:
+        if not company.warranty_location_id:
             company.sudo()._outside_warranty_setup_replacement()
-            out_type = company.warranty_out_type_id
-        warehouse = out_type.warehouse_id
+        warehouse = company._outside_warranty_warehouse()
+        if not warehouse:
+            raise UserError(_('No se encontró la bodega principal de %s.', company.name))
+        out_type = warehouse.out_type_id
         pick_type = warehouse.pick_type_id
         output = warehouse.wh_output_stock_loc_id
         destination = company.warranty_location_id
@@ -230,9 +232,11 @@ class StockPicking(models.Model):
 
     def _action_done(self):
         res = super()._action_done()
-        # Al validar el despacho del reemplazo, el caso de garantía queda resuelto.
+        # Al validar el despacho del reemplazo (OUT hacia la ubicación de garantías),
+        # el caso de garantía queda resuelto.
         done_out = self.filtered(
-            lambda p: p.state == 'done' and p.picking_type_id == p.company_id.warranty_out_type_id)
+            lambda p: p.state == 'done' and p.company_id.warranty_location_id
+            and p.location_dest_id == p.company_id.warranty_location_id)
         if done_out:
             claims = self.env['outside.warranty.claim'].sudo().search([
                 ('replacement_picking_ids', 'in', done_out.ids), ('state', '=', 'approved')])
