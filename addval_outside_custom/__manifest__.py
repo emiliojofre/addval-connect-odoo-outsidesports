@@ -16,7 +16,7 @@
     "website": "http://www.addval.cl",
     "category": "Product",
     "license": "Other proprietary",
-    'version': '19.0.1.0.2',
+    'version': '19.0.1.0.3',
 
     'depends': [
         'base',
@@ -38,6 +38,7 @@
     'assets': {
         'web.assets_backend': [
             'addval_outside_custom/static/src/scss/product_button_box.scss',
+            'addval_outside_custom/static/src/xml/activity_list_popover_item.xml',
         ],
     },
 

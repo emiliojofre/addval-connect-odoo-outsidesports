@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!--
+        Popover de actividades (columna "Actividades" de las listas).
+        En Odoo 19 activity_type_id es un registro del store, no un par
+        [id, nombre]: la plantilla estándar usa activity_type_id[1] y el título
+        sale en blanco cuando la actividad no tiene resumen (ej. excepciones
+        automáticas de entregas). Además la nota nunca se muestra, y en esas
+        actividades la nota ES el detalle de la advertencia.
+    -->
+    <t t-name="addval_outside_custom.ActivityListPopoverItem" t-inherit="mail.ActivityListPopoverItem" t-inherit-mode="extension">
+        <xpath expr="//b[@t-esc='props.activity.activity_type_id[1]']" position="attributes">
+            <attribute name="t-esc">props.activity.activity_type_id.name</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o-mail-ActivityListPopoverItem')]/div[1]" position="after">
+            <div t-if="props.activity.note" class="o-outside-ActivityNote mx-3 mt-1 small text-muted overflow-auto" style="max-height: 12rem;" t-out="props.activity.note"/>
+        </xpath>
+    </t>
+</templates>
